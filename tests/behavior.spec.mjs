@@ -249,8 +249,67 @@ test.describe('confirm-aktionariat flow', () => {
   });
 });
 
-const MERGE_CONFIRM_ENDPOINT = '**/v1/auth/mail/confirm**';
-const MERGE_JOB_ENDPOINT = '**/v1/job/**';
+// Every DFX auth call the merge page could make (preview, confirm, reject and
+// the legacy mail-confirm route) goes through this one route, so a test can
+// assert exactly which calls were made.
+const MERGE_AUTH_ENDPOINT = '**/v1/auth/**';
+
+const OPEN_PREVIEW = {
+  status: 'Open',
+  reason: 'Mail',
+  addresses: ['0x12***1234'],
+  accountMail: 'mast***@example.com',
+};
+const EXPIRED_MESSAGE = 'Merge request is expired';
+const CHANGED_MESSAGE = 'Accounts changed since the merge request, please request the merge again';
+
+// Answer the merge API from fixed answers and record every call. An answer is
+// { status, body } (body: object, or a raw string), 'abort' for a network
+// error, or a function of the call number returning either. `hold` keeps the
+// confirm/reject answer back until the returned release() is called.
+async function mockMergeApi(page, { preview, confirm, reject, hold = false } = {}) {
+  const calls = [];
+  let release;
+  const held = new Promise((resolve) => {
+    release = resolve;
+  });
+  const counts = { preview: 0, confirm: 0, reject: 0, other: 0 };
+  await page.route(MERGE_AUTH_ENDPOINT, async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    let kind = 'other';
+    if (request.method() === 'GET' && url.pathname.endsWith('/v1/auth/merge')) kind = 'preview';
+    else if (request.method() === 'POST' && url.pathname.endsWith('/v1/auth/merge/confirm'))
+      kind = 'confirm';
+    else if (request.method() === 'POST' && url.pathname.endsWith('/v1/auth/merge/reject'))
+      kind = 'reject';
+    counts[kind] += 1;
+    calls.push({
+      kind,
+      method: request.method(),
+      url: request.url(),
+      body: request.postData(),
+      authorization: request.headers()['authorization'],
+    });
+    let answer = { preview, confirm, reject }[kind];
+    if (typeof answer === 'function') answer = answer(counts[kind]);
+    if (hold && (kind === 'confirm' || kind === 'reject')) await held;
+    // 'stall' never answers, so only the page's own timeout can end the call.
+    if (answer === 'stall') return;
+    if (!answer || answer === 'abort') {
+      await route.abort();
+      return;
+    }
+    await route.fulfill({
+      status: answer.status,
+      contentType: 'application/json',
+      body: typeof answer.body === 'string' ? answer.body : JSON.stringify(answer.body ?? {}),
+    });
+  });
+  return { calls, release: () => release() };
+}
+
+const kinds = (calls) => calls.map((c) => c.kind);
 
 test.describe('account-merge flow', () => {
   // The merge logic is device-agnostic; run it once on desktop.
@@ -258,414 +317,419 @@ test.describe('account-merge flow', () => {
     test.skip(testInfo.project.name !== 'desktop-chromium', 'desktop-only merge-flow checks');
   });
 
-  test('a link without otp shows the invalid state and makes no confirm request', async ({
-    page,
-  }) => {
-    const confirmCalls = [];
-    await page.route(MERGE_CONFIRM_ENDPOINT, (route) => {
-      confirmCalls.push(route.request().url());
-      route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
-    });
+  test('a link without otp shows the invalid state and makes no API call', async ({ page }) => {
+    const api = await mockMergeApi(page, { preview: { status: 200, body: OPEN_PREVIEW } });
     await page.goto('/account-merge/');
     await expect(page.locator('#state-invalid')).toBeVisible();
     await expect(page.locator('#state-loading')).toBeHidden();
-    expect(confirmCalls).toEqual([]);
+    expect(api.calls).toEqual([]);
   });
 
-  for (const state of ['confirmed', 'already-completed', 'invalid', 'unavailable']) {
-    test(`?mock=${state} renders the ${state} state`, async ({ page }) => {
-      await page.goto(`/account-merge/?mock=${state}`);
+  test('an empty otp shows the invalid state and makes no API call', async ({ page }) => {
+    const api = await mockMergeApi(page, { preview: { status: 200, body: OPEN_PREVIEW } });
+    await page.goto('/account-merge/?otp=');
+    await expect(page.locator('#state-invalid')).toBeVisible();
+    expect(api.calls).toEqual([]);
+  });
+
+  test('on load only the read-only preview is called — no confirm, reject or legacy call', async ({
+    page,
+  }) => {
+    const api = await mockMergeApi(page, {
+      preview: { status: 200, body: OPEN_PREVIEW },
+      confirm: { status: 201, body: { kycHash: 'h' } },
+      reject: { status: 201, body: '' },
+    });
+    await page.goto('/account-merge/?otp=abc');
+    await expect(page.locator('#state-preview')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(api.calls).toHaveLength(1);
+    expect(api.calls[0].kind).toBe('preview');
+    expect(api.calls[0].method).toBe('GET');
+    expect(api.calls[0].url).toBe('https://dev.api.dfx.swiss/v1/auth/merge?code=abc');
+  });
+
+  test('the preview explains which masked address is added to which masked account', async ({
+    page,
+  }) => {
+    await mockMergeApi(page, { preview: { status: 200, body: OPEN_PREVIEW } });
+    await page.goto('/account-merge/?otp=abc&lang=de');
+    await expect(page.locator('#state-preview')).toBeVisible();
+    await expect(page.locator('#preview-intro')).toHaveText(
+      'Diese Wallet-Adresse wird dem Konto mast***@example.com hinzugefügt:',
+    );
+    await expect(page.locator('#preview-addresses li')).toHaveText(['0x12***1234']);
+    await expect(page.locator('#preview-outro')).toContainText('zu einem gemeinsamen Konto');
+    await expect(page.locator('#preview-reason')).toBeVisible();
+    await expect(page.locator('#preview-error')).toBeHidden();
+    await expect(page.locator('#add')).toHaveText('Adresse hinzufügen');
+    await expect(page.locator('#reject')).toHaveText('Adresse ablehnen');
+    await expect(page.locator('#add')).toBeEnabled();
+    await expect(page.locator('#reject')).toBeEnabled();
+  });
+
+  test('a preview without a mail and with several addresses uses the plural line, no reason', async ({
+    page,
+  }) => {
+    await mockMergeApi(page, {
+      preview: {
+        status: 200,
+        body: { status: 'Open', reason: 'Unknown', addresses: ['0xaa***0001', '0xbb***0002'] },
+      },
+    });
+    await page.goto('/account-merge/?otp=abc&lang=de');
+    await expect(page.locator('#preview-intro')).toHaveText(
+      'Diese Wallet-Adressen werden Ihrem bestehenden Konto hinzugefügt:',
+    );
+    await expect(page.locator('#preview-addresses li')).toHaveText(['0xaa***0001', '0xbb***0002']);
+    await expect(page.locator('#preview-outro')).toContainText('Danach gehören die Adressen');
+    await expect(page.locator('#preview-reason')).toBeHidden();
+    await expect(page.locator('#state-preview h1')).toHaveText('Adressen hinzufügen?');
+  });
+
+  test('several addresses: a failed add and the confirmed state use the plural copy', async ({
+    page,
+  }) => {
+    const twoAddresses = { ...OPEN_PREVIEW, addresses: ['0xaa***0001', '0xbb***0002'] };
+    await mockMergeApi(page, {
+      preview: { status: 200, body: twoAddresses },
+      confirm: (n) =>
+        n === 1 ? { status: 400, body: { message: 'Merge failed' } } : { status: 201, body: {} },
+    });
+    await page.goto('/account-merge/?otp=abc&lang=de');
+    await page.locator('#add').click();
+    await expect(page.locator('#preview-error')).toContainText(
+      'Die Adressen konnten nicht hinzugefügt werden.',
+    );
+    await page.locator('#add').click();
+    await expect(page.locator('#state-confirmed h1')).toHaveText('Adressen hinzugefügt');
+    await expect(page.locator('#state-confirmed .only-desktop')).toHaveText(
+      'Die Wallet-Adressen sind Ihrem Konto hinzugefügt. Kehren Sie auf Ihrem Smartphone zur RealUnit-App zurück.',
+    );
+  });
+
+  test('one address keeps the singular title and confirmed copy', async ({ page }) => {
+    await mockMergeApi(page, {
+      preview: { status: 200, body: OPEN_PREVIEW },
+      confirm: { status: 201, body: {} },
+    });
+    await page.goto('/account-merge/?otp=abc&lang=de');
+    await expect(page.locator('#state-preview h1')).toHaveText('Adresse hinzufügen?');
+    await expect(page.locator('#preview-outro')).toContainText('Danach gehören die Adresse und');
+    await page.locator('#add').click();
+    await expect(page.locator('#state-confirmed h1')).toHaveText('Adresse hinzugefügt');
+  });
+
+  test('the page loads a versioned glue and core', async ({ page }) => {
+    const scripts = [];
+    page.on('request', (request) => {
+      if (/merge(-core)?\.js/.test(request.url())) scripts.push(new URL(request.url()).search);
+    });
+    await page.goto('/account-merge/?mock=invalid');
+    await expect(page.locator('#state-invalid')).toBeVisible();
+    expect(scripts).toHaveLength(2);
+    expect(scripts[0]).toMatch(/^\?v=/);
+    expect(scripts[1]).toBe(scripts[0]);
+  });
+
+  test('preview values are shown as text, never as markup', async ({ page }) => {
+    await mockMergeApi(page, {
+      preview: {
+        status: 200,
+        body: { status: 'Open', addresses: ['<b id="x">a</b>'], accountMail: '<i>m</i>' },
+      },
+    });
+    await page.goto('/account-merge/?otp=abc&lang=de');
+    await expect(page.locator('#preview-addresses li')).toHaveText(['<b id="x">a</b>']);
+    await expect(page.locator('#preview-intro')).toContainText('<i>m</i>');
+    await expect(page.locator('#x')).toHaveCount(0);
+  });
+
+  test('?lang=en renders the English preview and buttons', async ({ page }) => {
+    await mockMergeApi(page, { preview: { status: 200, body: OPEN_PREVIEW } });
+    await page.goto('/account-merge/?otp=abc&lang=en');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('#preview-intro')).toHaveText(
+      'This wallet address will be added to the account mast***@example.com:',
+    );
+    await expect(page.locator('#add')).toHaveText('Add address');
+    await expect(page.locator('#reject')).toHaveText('Reject address');
+  });
+
+  test('add sends one confirm with the code and no bearer token, then shows confirmed', async ({
+    page,
+  }) => {
+    const api = await mockMergeApi(page, {
+      preview: { status: 200, body: OPEN_PREVIEW },
+      confirm: { status: 201, body: { kycHash: 'h', accessToken: 't' } },
+    });
+    await page.goto('/account-merge/?otp=abc');
+    await page.locator('#add').click();
+    await expect(page.locator('#state-confirmed')).toBeVisible();
+    await expect(page.locator('#state-preview')).toBeHidden();
+    expect(kinds(api.calls)).toEqual(['preview', 'confirm']);
+    expect(api.calls[1].url).toBe('https://dev.api.dfx.swiss/v1/auth/merge/confirm');
+    expect(JSON.parse(api.calls[1].body)).toEqual({ code: 'abc' });
+    expect(api.calls[1].authorization).toBeUndefined();
+  });
+
+  test('a confirm 201 without kycHash still shows confirmed', async ({ page }) => {
+    await mockMergeApi(page, {
+      preview: { status: 200, body: OPEN_PREVIEW },
+      confirm: { status: 201, body: {} },
+    });
+    await page.goto('/account-merge/?otp=abc');
+    await page.locator('#add').click();
+    await expect(page.locator('#state-confirmed')).toBeVisible();
+  });
+
+  test('both buttons are disabled while the confirm runs; a second click sends nothing', async ({
+    page,
+  }) => {
+    const api = await mockMergeApi(page, {
+      preview: { status: 200, body: OPEN_PREVIEW },
+      confirm: { status: 201, body: { kycHash: 'h' } },
+      hold: true,
+    });
+    await page.goto('/account-merge/?otp=abc');
+    await page.locator('#add').click();
+    await expect(page.locator('#add')).toBeDisabled();
+    await expect(page.locator('#reject')).toBeDisabled();
+    await page.locator('#add').click({ force: true });
+    await page.locator('#reject').click({ force: true });
+    api.release();
+    await expect(page.locator('#state-confirmed')).toBeVisible();
+    expect(kinds(api.calls)).toEqual(['preview', 'confirm']);
+  });
+
+  test('reject sends one reject with the code and confirms that nothing was merged', async ({
+    page,
+  }) => {
+    const api = await mockMergeApi(page, {
+      preview: { status: 200, body: OPEN_PREVIEW },
+      reject: { status: 201, body: '' },
+    });
+    await page.goto('/account-merge/?otp=abc&lang=de');
+    await page.locator('#reject').click();
+    await expect(page.locator('#state-rejected')).toBeVisible();
+    await expect(page.locator('#state-rejected')).toContainText('Es wurde nichts zusammengeführt');
+    expect(kinds(api.calls)).toEqual(['preview', 'reject']);
+    expect(api.calls[1].url).toBe('https://dev.api.dfx.swiss/v1/auth/merge/reject');
+    expect(JSON.parse(api.calls[1].body)).toEqual({ code: 'abc' });
+    expect(api.calls[1].authorization).toBeUndefined();
+  });
+
+  test('both buttons are disabled while the reject runs; a second click sends nothing', async ({
+    page,
+  }) => {
+    const api = await mockMergeApi(page, {
+      preview: { status: 200, body: OPEN_PREVIEW },
+      reject: { status: 201, body: '' },
+      hold: true,
+    });
+    await page.goto('/account-merge/?otp=abc');
+    await page.locator('#reject').click();
+    await expect(page.locator('#add')).toBeDisabled();
+    await expect(page.locator('#reject')).toBeDisabled();
+    await page.locator('#add').click({ force: true });
+    api.release();
+    await expect(page.locator('#state-rejected')).toBeVisible();
+    expect(kinds(api.calls)).toEqual(['preview', 'reject']);
+  });
+
+  for (const [status, state] of [
+    ['Completed', 'already-completed'],
+    ['Rejected', 'rejected'],
+    ['Expired', 'expired'],
+  ]) {
+    test(`a ${status} preview shows the ${state} end state without buttons`, async ({ page }) => {
+      const api = await mockMergeApi(page, { preview: { status: 200, body: { status } } });
+      await page.goto('/account-merge/?otp=abc');
       await expect(page.locator(`#state-${state}`)).toBeVisible();
+      await expect(page.locator('#add')).toBeHidden();
+      await expect(page.locator('#reject')).toBeHidden();
+      expect(kinds(api.calls)).toEqual(['preview']);
     });
   }
 
-  test('a valid otp confirmed by the API shows the confirmed state and calls the DEV base', async ({
-    page,
-  }) => {
-    let requestedUrl = null;
-    await page.route(MERGE_CONFIRM_ENDPOINT, (route) => {
-      requestedUrl = route.request().url();
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ kycHash: 'x' }),
-      });
-    });
-    await page.goto('/account-merge/?otp=abc');
-    await expect(page.locator('#state-confirmed')).toBeVisible();
-    expect(requestedUrl).toContain('https://dev.api.dfx.swiss/v1/auth/mail/confirm');
-    expect(requestedUrl).toContain('code=abc');
-  });
-
-  test('a 409 response shows the already-completed state', async ({ page }) => {
-    await page.route(MERGE_CONFIRM_ENDPOINT, (route) =>
-      route.fulfill({ status: 409, contentType: 'application/json', body: '{}' }),
-    );
-    await page.goto('/account-merge/?otp=abc');
-    await expect(page.locator('#state-already-completed')).toBeVisible();
-  });
-
-  test('a 400 response shows the invalid state', async ({ page }) => {
-    await page.route(MERGE_CONFIRM_ENDPOINT, (route) =>
-      route.fulfill({ status: 400, contentType: 'application/json', body: '{}' }),
-    );
+  test('an unknown code (preview 404) shows the invalid state', async ({ page }) => {
+    await mockMergeApi(page, { preview: { status: 404, body: { message: 'Not found' } } });
     await page.goto('/account-merge/?otp=abc');
     await expect(page.locator('#state-invalid')).toBeVisible();
+    await expect(page.locator('#add')).toBeHidden();
   });
 
-  test('a 202 job that completes then re-confirms shows the confirmed state', async ({ page }) => {
-    let confirmCalls = 0;
-    await page.route(MERGE_CONFIRM_ENDPOINT, (route) => {
-      confirmCalls += 1;
-      if (confirmCalls === 1) {
-        route.fulfill({
-          status: 202,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            uid: 'job-1',
-            status: 'Pending',
-            expectedSeconds: 2,
-          }),
-        });
-      } else {
-        route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({ kycHash: 'x' }),
-        });
-      }
+  for (const [label, answer] of [
+    ['a 503', { status: 503, body: {} }],
+    ['a network error', 'abort'],
+    ['a malformed', { status: 200, body: { status: 'Open', addresses: [] } }],
+  ]) {
+    test(`${label} preview answer shows the unavailable state`, async ({ page }) => {
+      await mockMergeApi(page, { preview: answer });
+      await page.goto('/account-merge/?otp=abc');
+      await expect(page.locator('#state-unavailable')).toBeVisible();
     });
-    await page.route(MERGE_JOB_ENDPOINT, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ uid: 'job-1', status: 'Complete' }),
-      }),
-    );
-    await page.goto('/account-merge/?otp=abc');
-    await expect(page.locator('#state-confirmed')).toBeVisible({ timeout: 10000 });
-    expect(confirmCalls).toBe(2);
-  });
+  }
 
-  test('a 202 ticket already Complete skips job polling and re-confirms', async ({ page }) => {
-    let confirmCalls = 0;
-    let jobCalls = 0;
-    await page.route(MERGE_CONFIRM_ENDPOINT, (route) => {
-      confirmCalls += 1;
-      if (confirmCalls === 1) {
-        route.fulfill({
-          status: 202,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            uid: 'job-1',
-            status: 'Complete',
-            expectedSeconds: 2,
-          }),
-        });
-      } else {
-        route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({ kycHash: 'x' }),
-        });
-      }
-    });
-    await page.route(MERGE_JOB_ENDPOINT, (route) => {
-      jobCalls += 1;
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ uid: 'job-1', status: 'Complete' }),
-      });
-    });
-    await page.goto('/account-merge/?otp=abc');
-    await expect(page.locator('#state-confirmed')).toBeVisible({ timeout: 10000 });
-    expect(confirmCalls).toBe(2);
-    expect(jobCalls).toBe(0);
-  });
-
-  test('a 202 ticket already Failed skips job polling and shows unavailable', async ({ page }) => {
-    let confirmCalls = 0;
-    let jobCalls = 0;
-    await page.route(MERGE_CONFIRM_ENDPOINT, (route) => {
-      confirmCalls += 1;
-      route.fulfill({
-        status: 202,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          uid: 'job-1',
-          status: 'Failed',
-          expectedSeconds: 2,
-        }),
-      });
-    });
-    await page.route(MERGE_JOB_ENDPOINT, (route) => {
-      jobCalls += 1;
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ uid: 'job-1', status: 'Failed' }),
-      });
-    });
-    await page.goto('/account-merge/?otp=abc');
-    await expect(page.locator('#state-unavailable')).toBeVisible({ timeout: 10000 });
-    expect(confirmCalls).toBe(1);
-    expect(jobCalls).toBe(0);
-  });
-
-  test('a 202 job with expectedSeconds 1 that is Complete on the first job GET still reaches confirmed', async ({
+  test('a preview that never answers ends in the unavailable state after 15 s', async ({
     page,
   }) => {
-    let confirmCalls = 0;
-    await page.route(MERGE_CONFIRM_ENDPOINT, (route) => {
-      confirmCalls += 1;
-      if (confirmCalls === 1) {
-        route.fulfill({
-          status: 202,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            uid: 'job-1',
-            status: 'Pending',
-            expectedSeconds: 1,
-          }),
-        });
-      } else {
-        route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({ kycHash: 'x' }),
-        });
-      }
-    });
-    await page.route(MERGE_JOB_ENDPOINT, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ uid: 'job-1', status: 'Complete' }),
-      }),
-    );
+    await page.clock.install();
+    const api = await mockMergeApi(page, { preview: 'stall' });
     await page.goto('/account-merge/?otp=abc');
-    await expect(page.locator('#state-confirmed')).toBeVisible({ timeout: 10000 });
-    expect(confirmCalls).toBe(2);
-  });
-
-  test('after Complete, a second confirm that returns another job-shaped 202 shows unavailable', async ({
-    page,
-  }) => {
-    let confirmCalls = 0;
-    await page.route(MERGE_CONFIRM_ENDPOINT, (route) => {
-      confirmCalls += 1;
-      if (confirmCalls === 1) {
-        route.fulfill({
-          status: 202,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            uid: 'job-1',
-            status: 'Pending',
-            expectedSeconds: 2,
-          }),
-        });
-      } else {
-        // Re-confirm after Complete still returns a job — that is an error, not a new budget.
-        route.fulfill({
-          status: 202,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            uid: 'job-2',
-            status: 'Pending',
-            expectedSeconds: 60,
-          }),
-        });
-      }
-    });
-    await page.route(MERGE_JOB_ENDPOINT, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ uid: 'job-1', status: 'Complete' }),
-      }),
-    );
-    await page.goto('/account-merge/?otp=abc');
-    await expect(page.locator('#state-unavailable')).toBeVisible({ timeout: 10000 });
-    expect(confirmCalls).toBe(2);
-  });
-
-  test('a job GET that returns 404 JSON without status shows unavailable without re-polling', async ({
-    page,
-  }) => {
-    let jobCalls = 0;
-    await page.route(MERGE_CONFIRM_ENDPOINT, (route) =>
-      route.fulfill({
-        status: 202,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          uid: 'job-1',
-          status: 'Pending',
-          expectedSeconds: 60,
-        }),
-      }),
-    );
-    await page.route(MERGE_JOB_ENDPOINT, (route) => {
-      jobCalls += 1;
-      route.fulfill({
-        status: 404,
-        contentType: 'application/json',
-        body: JSON.stringify({ message: 'not found' }),
-      });
-    });
-    await page.goto('/account-merge/?otp=abc');
-    await expect(page.locator('#state-unavailable')).toBeVisible({ timeout: 10000 });
-    expect(jobCalls).toBe(1);
-  });
-
-  test('a network error shows the unavailable state', async ({ page }) => {
-    await page.route(MERGE_CONFIRM_ENDPOINT, (route) => route.abort());
-    await page.goto('/account-merge/?otp=abc');
+    await expect.poll(() => api.calls.length).toBe(1);
+    await page.clock.runFor(14000);
+    await expect(page.locator('#state-loading')).toBeVisible();
+    await page.clock.runFor(1500);
     await expect(page.locator('#state-unavailable')).toBeVisible();
+    expect(kinds(api.calls)).toEqual(['preview']);
   });
 
-  test('a 503 response shows the unavailable state', async ({ page }) => {
-    await page.route(MERGE_CONFIRM_ENDPOINT, (route) =>
-      route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }),
-    );
-    await page.goto('/account-merge/?otp=abc');
-    await expect(page.locator('#state-unavailable')).toBeVisible();
+  test('a confirm that never answers keeps the preview, shows a message and frees the buttons after 15 s', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    const api = await mockMergeApi(page, {
+      preview: { status: 200, body: OPEN_PREVIEW },
+      confirm: 'stall',
+    });
+    await page.goto('/account-merge/?otp=abc&lang=de');
+    await page.locator('#add').click();
+    await expect.poll(() => api.calls.length).toBe(2);
+    await page.clock.runFor(14000);
+    await expect(page.locator('#add')).toBeDisabled();
+    await expect(page.locator('#reject')).toBeDisabled();
+    await page.clock.runFor(1500);
+    const expected = await page.evaluate(() => window.RealUnitMerge.I18N.de['action.unavailable']);
+    await expect(page.locator('#preview-error')).toHaveText(expected);
+    await expect(page.locator('#state-preview')).toBeVisible();
+    await expect(page.locator('#add')).toBeEnabled();
+    await expect(page.locator('#reject')).toBeEnabled();
+    expect(kinds(api.calls)).toEqual(['preview', 'confirm']);
   });
 
-  test('the retry button re-runs the confirmation', async ({ page }) => {
-    let calls = 0;
-    await page.route(MERGE_CONFIRM_ENDPOINT, (route) => {
-      calls += 1;
-      const ok = calls > 1; // first attempt fails, the retry succeeds
-      route.fulfill({
-        status: ok ? 200 : 503,
-        contentType: 'application/json',
-        body: JSON.stringify(ok ? { kycHash: 'x' } : {}),
-      });
+  test('the retry button loads the preview again and still merges nothing', async ({ page }) => {
+    const api = await mockMergeApi(page, {
+      preview: (n) => (n === 1 ? { status: 503, body: {} } : { status: 200, body: OPEN_PREVIEW }),
     });
     await page.goto('/account-merge/?otp=abc');
     await expect(page.locator('#state-unavailable')).toBeVisible();
     await page.locator('#retry').click();
-    await expect(page.locator('#state-confirmed')).toBeVisible();
-    expect(calls).toBe(2);
+    await expect(page.locator('#state-preview')).toBeVisible();
+    expect(kinds(api.calls)).toEqual(['preview', 'preview']);
   });
+
+  // Error answers that end the request: the page replaces the preview.
+  for (const action of ['add', 'reject']) {
+    const kind = action === 'add' ? 'confirm' : 'reject';
+    for (const [label, answer, state] of [
+      ['404', { status: 404, body: {} }, 'invalid'],
+      ['409', { status: 409, body: { message: 'Merge request already used' } }, 'used'],
+      ['400 expired', { status: 400, body: { message: EXPIRED_MESSAGE } }, 'expired'],
+    ]) {
+      test(`${action}: a ${label} answer shows the ${state} state without buttons`, async ({
+        page,
+      }) => {
+        await mockMergeApi(page, { preview: { status: 200, body: OPEN_PREVIEW }, [kind]: answer });
+        await page.goto('/account-merge/?otp=abc');
+        await page.locator(`#${action}`).click();
+        await expect(page.locator(`#state-${state}`)).toBeVisible();
+        await expect(page.locator('#add')).toBeHidden();
+        await expect(page.locator('#reject')).toBeHidden();
+      });
+    }
+  }
+
+  test('add: a 400 accounts-changed answer shows the changed state without buttons', async ({
+    page,
+  }) => {
+    await mockMergeApi(page, {
+      preview: { status: 200, body: OPEN_PREVIEW },
+      confirm: { status: 400, body: { message: CHANGED_MESSAGE } },
+    });
+    await page.goto('/account-merge/?otp=abc');
+    await page.locator('#add').click();
+    await expect(page.locator('#state-changed')).toBeVisible();
+    await expect(page.locator('#add')).toBeHidden();
+  });
+
+  // Error answers that leave the request usable: the preview stays, an inline
+  // message says what went wrong, and the buttons work again.
+  for (const action of ['add', 'reject']) {
+    const kind = action === 'add' ? 'confirm' : 'reject';
+    const success = kind === 'confirm' ? { status: 201, body: {} } : { status: 201, body: '' };
+    for (const [label, answer, key] of [
+      ['other 400', { status: 400, body: { message: 'Merge failed' } }, `action.failed.${action}`],
+      ['503', { status: 503, body: {} }, 'action.unavailable'],
+      ['network error', 'abort', 'action.unavailable'],
+    ]) {
+      test(`${action}: an ${label} answer keeps the preview with a message and usable buttons`, async ({
+        page,
+      }) => {
+        const api = await mockMergeApi(page, {
+          preview: { status: 200, body: OPEN_PREVIEW },
+          [kind]: (n) => (n === 1 ? answer : success),
+        });
+        await page.goto('/account-merge/?otp=abc&lang=de');
+        await page.locator(`#${action}`).click();
+        const expected = await page.evaluate((k) => window.RealUnitMerge.I18N.de[k], key);
+        await expect(page.locator('#preview-error')).toHaveText(expected);
+        if (label === 'other 400') {
+          // The message names the button that was clicked.
+          await expect(page.locator('#preview-error')).toContainText(
+            action === 'add' ? 'nicht hinzugefügt' : 'nicht abgelehnt',
+          );
+        }
+        await expect(page.locator('#state-preview')).toBeVisible();
+        await expect(page.locator('#add')).toBeEnabled();
+        await expect(page.locator('#reject')).toBeEnabled();
+        // The next click is a fresh, single call.
+        await page.locator(`#${action}`).click();
+        const done = action === 'add' ? 'confirmed' : 'rejected';
+        await expect(page.locator(`#state-${done}`)).toBeVisible();
+        expect(kinds(api.calls)).toEqual(['preview', kind, kind]);
+      });
+    }
+  }
+
+  test('an ?api= override sends preview and confirm to that API base', async ({ page }) => {
+    const api = await mockMergeApi(page, {
+      preview: { status: 200, body: OPEN_PREVIEW },
+      confirm: { status: 201, body: { kycHash: 'h' } },
+    });
+    await page.goto('/account-merge/?otp=abc&api=https%3A%2F%2Fapi.example.test');
+    await page.locator('#add').click();
+    await expect(page.locator('#state-confirmed')).toBeVisible();
+    expect(api.calls.map((c) => c.url)).toEqual([
+      'https://api.example.test/v1/auth/merge?code=abc',
+      'https://api.example.test/v1/auth/merge/confirm',
+    ]);
+  });
+
+  for (const state of [
+    'preview',
+    'confirmed',
+    'already-completed',
+    'rejected',
+    'used',
+    'expired',
+    'changed',
+    'invalid',
+    'unavailable',
+  ]) {
+    test(`?mock=${state} renders the ${state} state without an API call`, async ({ page }) => {
+      const api = await mockMergeApi(page, {});
+      await page.goto(`/account-merge/?mock=${state}`);
+      await expect(page.locator(`#state-${state}`)).toBeVisible();
+      expect(api.calls).toEqual([]);
+    });
+  }
 
   test('?lang=en renders English copy and sets <html lang="en">', async ({ page }) => {
     await page.goto('/account-merge/?mock=invalid&lang=en');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     const expected = await page.evaluate(() => window.RealUnitMerge.I18N.en['invalid.title']);
     await expect(page.locator('#state-invalid h1')).toHaveText(expected);
-  });
-
-  test('an empty otp shows the invalid state and makes no confirm request', async ({ page }) => {
-    const confirmCalls = [];
-    await page.route(MERGE_CONFIRM_ENDPOINT, (route) => {
-      confirmCalls.push(route.request().url());
-      route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
-    });
-    await page.goto('/account-merge/?otp=');
-    await expect(page.locator('#state-invalid')).toBeVisible();
-    await expect(page.locator('#state-loading')).toBeHidden();
-    expect(confirmCalls).toEqual([]);
-  });
-
-  test('a 404 response shows the invalid state', async ({ page }) => {
-    await page.route(MERGE_CONFIRM_ENDPOINT, (route) =>
-      route.fulfill({ status: 404, contentType: 'application/json', body: '{}' }),
-    );
-    await page.goto('/account-merge/?otp=abc');
-    await expect(page.locator('#state-invalid')).toBeVisible();
-  });
-
-  test('a 202 ticket already DeadLetter skips job polling and shows unavailable', async ({
-    page,
-  }) => {
-    let confirmCalls = 0;
-    let jobCalls = 0;
-    await page.route(MERGE_CONFIRM_ENDPOINT, (route) => {
-      confirmCalls += 1;
-      route.fulfill({
-        status: 202,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          uid: 'job-1',
-          status: 'DeadLetter',
-          expectedSeconds: 2,
-        }),
-      });
-    });
-    await page.route(MERGE_JOB_ENDPOINT, (route) => {
-      jobCalls += 1;
-      route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
-    });
-    await page.goto('/account-merge/?otp=abc');
-    await expect(page.locator('#state-unavailable')).toBeVisible({ timeout: 10000 });
-    expect(confirmCalls).toBe(1);
-    expect(jobCalls).toBe(0);
-  });
-
-  test('a job that becomes DeadLetter after polling shows unavailable', async ({ page }) => {
-    let confirmCalls = 0;
-    let jobCalls = 0;
-    await page.route(MERGE_CONFIRM_ENDPOINT, (route) => {
-      confirmCalls += 1;
-      route.fulfill({
-        status: 202,
-        contentType: 'application/json',
-        body: JSON.stringify({ uid: 'job-1', status: 'Pending', expectedSeconds: 2 }),
-      });
-    });
-    await page.route(MERGE_JOB_ENDPOINT, (route) => {
-      jobCalls += 1;
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ uid: 'job-1', status: 'DeadLetter' }),
-      });
-    });
-    await page.goto('/account-merge/?otp=abc');
-    await expect(page.locator('#state-unavailable')).toBeVisible({ timeout: 10000 });
-    expect(confirmCalls).toBe(1);
-    expect(jobCalls).toBe(1);
-  });
-
-  test('a job that becomes Failed after polling shows unavailable', async ({ page }) => {
-    let confirmCalls = 0;
-    let jobCalls = 0;
-    await page.route(MERGE_CONFIRM_ENDPOINT, (route) => {
-      confirmCalls += 1;
-      route.fulfill({
-        status: 202,
-        contentType: 'application/json',
-        body: JSON.stringify({ uid: 'job-1', status: 'Pending', expectedSeconds: 2 }),
-      });
-    });
-    await page.route(MERGE_JOB_ENDPOINT, (route) => {
-      jobCalls += 1;
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ uid: 'job-1', status: 'Failed' }),
-      });
-    });
-    await page.goto('/account-merge/?otp=abc');
-    await expect(page.locator('#state-unavailable')).toBeVisible({ timeout: 10000 });
-    expect(confirmCalls).toBe(1);
-    expect(jobCalls).toBe(1);
-  });
-
-  test('confirmed state shows the RealUnit logo', async ({ page }) => {
-    await page.route(MERGE_CONFIRM_ENDPOINT, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ kycHash: 'x' }),
-      }),
-    );
-    await page.goto('/account-merge/?otp=abc');
-    await expect(page.locator('#state-confirmed')).toBeVisible();
-    await expect(page.locator('img.logo')).toBeVisible();
-    await expect(page.locator('img.logo')).toHaveAttribute('src', '/assets/realunit-logo.png');
   });
 
   test('?lang=de renders German copy and sets <html lang="de">', async ({ page }) => {
@@ -675,20 +739,16 @@ test.describe('account-merge flow', () => {
     await expect(page.locator('#state-invalid h1')).toHaveText(expected);
   });
 
-  test('an ?api= override sends the confirmation to that API base', async ({ page }) => {
-    let requestedUrl = null;
-    await page.route(MERGE_CONFIRM_ENDPOINT, (route) => {
-      requestedUrl = route.request().url();
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ kycHash: 'x' }),
-      });
+  test('confirmed state shows the RealUnit logo', async ({ page }) => {
+    await mockMergeApi(page, {
+      preview: { status: 200, body: OPEN_PREVIEW },
+      confirm: { status: 201, body: { kycHash: 'h' } },
     });
-    await page.goto('/account-merge/?otp=abc&api=https%3A%2F%2Fapi.example.test');
+    await page.goto('/account-merge/?otp=abc');
+    await page.locator('#add').click();
     await expect(page.locator('#state-confirmed')).toBeVisible();
-    expect(requestedUrl).toContain('https://api.example.test/v1/auth/mail/confirm');
-    expect(requestedUrl).toContain('code=abc');
+    await expect(page.locator('img.logo')).toBeVisible();
+    await expect(page.locator('img.logo')).toHaveAttribute('src', '/assets/realunit-logo.png');
   });
 });
 
@@ -754,9 +814,9 @@ test.describe('invite and promo landing without JavaScript', () => {
   }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop-chromium', 'desktop-only check');
     const de =
-      'Dieser Inhalt dient Werbezwecken. Die genehmigten Prospekte und weitere Unterlagen zur RealUnit Schweiz AG sind abrufbar unter: https://realunit.ch/ueber-uns/downloads/ (Schweiz) | https://realunit.de/ueber-uns/downloads/ (Deutschland/EU). Vergangene Wertentwicklung ist kein verlässlicher Indikator für zukünftige Ergebnisse.';
+      'Dieser Inhalt ist Werbung. Die genehmigten Prospekte zur RealUnit Schweiz AG sind abrufbar unter: https://realunit.ch/ueber-uns/downloads/ (Schweiz) | https://realunit.de/ueber-uns/downloads/ (Deutschland/EU). Ihre Genehmigung ist keine Befürwortung der Wertpapiere. Anlegern wird empfohlen, vor einer Anlageentscheidung den Prospekt zu lesen, um Risiken und Chancen zu verstehen. Frühere Wertentwicklung ist kein zuverlässiger Indikator für die künftige Wertentwicklung.';
     const en =
-      'This content is for advertising purposes. The approved prospectuses and further documents on RealUnit Schweiz AG are available at: https://realunit.ch/ueber-uns/downloads/ (Switzerland) | https://realunit.de/ueber-uns/downloads/ (Germany/EU). Past performance is not a reliable indicator of future results.';
+      'This is an advertisement. The approved prospectuses of RealUnit Schweiz AG are available at: https://realunit.ch/downloads/ (Switzerland) | https://realunit.de/downloads/ (Germany/EU). Their approval is not an endorsement of the securities. Investors are recommended to read the prospectus before making an investment decision in order to understand the risks and rewards. Past performance is not a reliable indicator of future performance.';
     await page.goto('/invite/AB12CD');
     await expect(page.locator('#legal-note')).toBeVisible();
     await expect(page.locator('#legal-note')).toHaveAttribute('lang', 'de');
@@ -1713,9 +1773,9 @@ test.describe('invite and promo landing', () => {
     page,
   }) => {
     const de =
-      'Dieser Inhalt dient Werbezwecken. Die genehmigten Prospekte und weitere Unterlagen zur RealUnit Schweiz AG sind abrufbar unter: https://realunit.ch/ueber-uns/downloads/ (Schweiz) | https://realunit.de/ueber-uns/downloads/ (Deutschland/EU). Vergangene Wertentwicklung ist kein verlässlicher Indikator für zukünftige Ergebnisse.';
+      'Dieser Inhalt ist Werbung. Die genehmigten Prospekte zur RealUnit Schweiz AG sind abrufbar unter: https://realunit.ch/ueber-uns/downloads/ (Schweiz) | https://realunit.de/ueber-uns/downloads/ (Deutschland/EU). Ihre Genehmigung ist keine Befürwortung der Wertpapiere. Anlegern wird empfohlen, vor einer Anlageentscheidung den Prospekt zu lesen, um Risiken und Chancen zu verstehen. Frühere Wertentwicklung ist kein zuverlässiger Indikator für die künftige Wertentwicklung.';
     const en =
-      'This content is for advertising purposes. The approved prospectuses and further documents on RealUnit Schweiz AG are available at: https://realunit.ch/ueber-uns/downloads/ (Switzerland) | https://realunit.de/ueber-uns/downloads/ (Germany/EU). Past performance is not a reliable indicator of future results.';
+      'This is an advertisement. The approved prospectuses of RealUnit Schweiz AG are available at: https://realunit.ch/downloads/ (Switzerland) | https://realunit.de/downloads/ (Germany/EU). Their approval is not an endorsement of the securities. Investors are recommended to read the prospectus before making an investment decision in order to understand the risks and rewards. Past performance is not a reliable indicator of future performance.';
     await page.goto('/invite/AB12CD?mock=1&lang=de');
     await expect(page.locator('#state-ok')).toBeVisible();
     await expect(page.locator('#legal-note')).toBeVisible();
