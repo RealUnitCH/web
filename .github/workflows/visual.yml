@@ -1,3 +1,7 @@
+# Visual gate of every pull request and of every push to develop/main.
+# Runs on GitHub-hosted runners only. Pull requests from forks get no secret: no job here reads one, and the
+# token is read-only. Keep every run under ten minutes; make a slow job faster instead of raising timeout-minutes.
+
 name: Visual regression
 
 on:
@@ -8,14 +12,29 @@ on:
   push:
     branches: [develop, main]
 
+permissions:
+  contents: read
+
+# A new commit of a pull request cancels the older run; every push has a group of its own.
+concurrency:
+  group: visual-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   visual:
     name: Screenshots
     runs-on: ubuntu-latest
+    # Runs took at most 5 min 46 s. With the guard run its completion starts (2, after at most waiting for the
+    # guard of Quality, which ends by minute 5), the chain ends by minute 9. The Playwright step (5) and the report
+    # upload (1) have limits of their own inside this one, so a failing run ends with its report within the job
+    # limit; a job cut by this limit is cancelled and uploads nothing.
+    timeout-minutes: 7
     container:
       image: mcr.microsoft.com/playwright:v1.61.1-noble
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # Enforce the determinism guarantee end to end: the @playwright/test pin
       # must equal the container image tag declared above (read back from this
@@ -32,7 +51,7 @@ jobs:
           fi
 
       - name: Cache npm
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.npm
           key: npm-${{ hashFiles('package-lock.json') }}
@@ -42,15 +61,23 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund || npm ci --no-audit --no-fund
 
+      # The runner has 4 vCPUs; Playwright's default would use only half of them as workers. A broken change
+      # stops after 10 failed tests, so a failing run (each failed screenshot waits out the expect timeout) ends
+      # well within the limit instead of timing out. The step limit of 5 minutes leaves room for the setup and the
+      # report upload inside the job limit; a step cut by it fails, so the upload below still runs.
       - name: Playwright tests + screenshot baseline comparison
-        run: npx playwright test
+        timeout-minutes: 5
+        run: npx playwright test --workers=4 --max-failures=10
 
       - name: Visual coverage gate
         run: node scripts/check-visual.mjs
 
+      # Only after a failed step (also the Playwright step cut by its own limit), never after a cancelled job, so
+      # GitHub's cancellation grace never extends the run.
       - name: Upload report on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        timeout-minutes: 1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report
           path: |

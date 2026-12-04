@@ -19,10 +19,12 @@ jobs:
   create-release-pr:
     name: Create Release PR
     runs-on: ubuntu-latest
+    timeout-minutes: 4
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Fetch main branch
@@ -32,7 +34,7 @@ jobs:
         id: check-pr
         run: |
           PR_COUNT=$(gh pr list --base main --head develop --state open --json number --jq 'length')
-          echo "pr_exists=$([[ $PR_COUNT -gt 0 ]] && echo 'true' || echo 'false')" >> $GITHUB_OUTPUT
+          echo "pr_exists=$([[ $PR_COUNT -gt 0 ]] && echo 'true' || echo 'false')" >> "$GITHUB_OUTPUT"
           echo "::notice::Open PRs from develop to main: $PR_COUNT"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -42,8 +44,8 @@ jobs:
         if: steps.check-pr.outputs.pr_exists == 'false'
         run: |
           DIFF_COUNT=$(git rev-list --count origin/main..origin/develop)
-          echo "has_changes=$([[ $DIFF_COUNT -gt 0 ]] && echo 'true' || echo 'false')" >> $GITHUB_OUTPUT
-          echo "commit_count=$DIFF_COUNT" >> $GITHUB_OUTPUT
+          echo "has_changes=$([[ $DIFF_COUNT -gt 0 ]] && echo 'true' || echo 'false')" >> "$GITHUB_OUTPUT"
+          echo "commit_count=$DIFF_COUNT" >> "$GITHUB_OUTPUT"
           echo "::notice::Commits ahead of main: $DIFF_COUNT"
 
       - name: Create Release PR

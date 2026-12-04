@@ -102,7 +102,29 @@ container (see below).
   pinned Playwright container.
 
 Both run on every pull request and on pushes to `develop`/`main`. Leaving
-draft does not start them again.
+draft does not start them again. They run on GitHub-hosted runners only, with
+a read-only token and no secrets (also for pull requests from forks). Each run,
+waiting and the guard run it starts included, stays under ten minutes, and a
+new commit of a pull request cancels its older run. The completion of Quality
+and of Screenshots starts `dfx pr guard` (`workflow_run`), so each counts
+together with that guard run: Quality (limit 3 minutes) and its guard (2) end
+by minute 5; Screenshots (7) and its guard (2, which waits at most for the
+guard of Quality) end by minute 9. Inside the Screenshots limit, the Playwright
+step has a limit of 5 minutes and the report upload, which runs only after a
+failed step, one of 1 minute. Make a slow job faster instead of raising a
+limit. The deploys (5 minutes), the release pull request (4 minutes, it may
+wait behind its own previous run) and the guard for a pull request event or a
+comment (2 minutes, it may wait behind one guard run of the same event type
+and head, or of the same pull request for a comment) stay under ten minutes as
+well; only the scheduled guard sweep of all open pull requests may take up to
+45 minutes.
+
+`dfx pr guard` is the one deliberate exception to "no write token in pull
+request runs": it runs on `pull_request_target` and `issue_comment`, that is
+with the workflow of the base branch, and with the write scopes its guide
+requires, but it only runs the trusted guard action
+pinned to a reviewed commit of `DFXswiss/agent` and never checks out or runs
+pull request code.
 
 ## A38
 
