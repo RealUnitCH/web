@@ -24,7 +24,9 @@ jobs:
   visual:
     name: Screenshots
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    # Runs took at most 5 min 46 s. With the guard run its completion starts (2, after at most waiting for the
+    # guard of Quality, which ends by minute 5), the chain ends by minute 9.
+    timeout-minutes: 7
     container:
       image: mcr.microsoft.com/playwright:v1.61.1-noble
     steps:
