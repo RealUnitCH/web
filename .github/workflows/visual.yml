@@ -25,7 +25,9 @@ jobs:
     name: Screenshots
     runs-on: ubuntu-latest
     # Runs took at most 5 min 46 s. With the guard run its completion starts (2, after at most waiting for the
-    # guard of Quality, which ends by minute 5), the chain ends by minute 9.
+    # guard of Quality, which ends by minute 5), the chain ends by minute 9. The Playwright step (5) and the report
+    # upload (1) have limits of their own inside this one, so a failing run ends with its report within the job
+    # limit; a job cut by this limit is cancelled and uploads nothing.
     timeout-minutes: 7
     container:
       image: mcr.microsoft.com/playwright:v1.61.1-noble
@@ -61,16 +63,20 @@ jobs:
 
       # The runner has 4 vCPUs; Playwright's default would use only half of them as workers. A broken change
       # stops after 10 failed tests, so a failing run (each failed screenshot waits out the expect timeout) ends
-      # well within the limit instead of timing out.
+      # well within the limit instead of timing out. The step limit of 5 minutes leaves room for the setup and the
+      # report upload inside the job limit; a step cut by it fails, so the upload below still runs.
       - name: Playwright tests + screenshot baseline comparison
+        timeout-minutes: 5
         run: npx playwright test --workers=4 --max-failures=10
 
       - name: Visual coverage gate
         run: node scripts/check-visual.mjs
 
-      # Also after a timeout (the job is then cancelled), so a slow run leaves its report.
+      # Only after a failed step (also the Playwright step cut by its own limit), never after a cancelled job, so
+      # GitHub's cancellation grace never extends the run.
       - name: Upload report on failure
-        if: ${{ !success() }}
+        if: failure()
+        timeout-minutes: 1
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report
