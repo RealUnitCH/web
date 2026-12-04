@@ -33,7 +33,7 @@ on:
         default: false
 
 # The one deliberate exception to "no write token in pull request runs": this workflow runs on pull_request_target
-# and issue_comment with the write scopes the guard guide requires, but it only runs the trusted guard action pinned
+# and issue_comment (the workflow of the base branch) with the write scopes the guard guide requires, but it only runs the trusted guard action pinned
 # to a reviewed commit and never checks out or runs pull request code.
 permissions:
   contents: write

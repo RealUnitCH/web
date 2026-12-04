@@ -117,8 +117,9 @@ and head) stay under ten minutes as well; only the scheduled guard sweep of
 all open pull requests may take up to 45 minutes.
 
 `dfx pr guard` is the one deliberate exception to "no write token in pull
-request runs": it runs on `pull_request_target` and `issue_comment` with the
-write scopes its guide requires, but it only runs the trusted guard action
+request runs": it runs on `pull_request_target` and `issue_comment`, that is
+with the workflow of the base branch, and with the write scopes its guide
+requires, but it only runs the trusted guard action
 pinned to a reviewed commit of `DFXswiss/agent` and never checks out or runs
 pull request code.
 
