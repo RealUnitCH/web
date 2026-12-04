@@ -102,7 +102,15 @@ container (see below).
   pinned Playwright container.
 
 Both run on every pull request and on pushes to `develop`/`main`. Leaving
-draft does not start them again.
+draft does not start them again. They run on GitHub-hosted runners only, with
+a read-only token and no secrets (also for pull requests from forks). Each run,
+waiting included, stays under ten minutes: every job has `timeout-minutes: 8`,
+and a new commit of a pull request cancels its older run. Make a slow job
+faster instead of raising the limit. The deploys (5 minutes), the release pull
+request (4 minutes, it may wait behind its own previous run) and `dfx pr guard`
+for one pull request (4 minutes, it may wait behind the running guard) stay
+under ten minutes as well; only the scheduled guard sweep of all open pull
+requests may take up to 45 minutes.
 
 ## A38
 
