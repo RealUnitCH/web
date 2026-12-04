@@ -59,14 +59,16 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund || npm ci --no-audit --no-fund
 
+      # The runner has 4 vCPUs; Playwright's default would use only half of them as workers.
       - name: Playwright tests + screenshot baseline comparison
-        run: npx playwright test
+        run: npx playwright test --workers=4
 
       - name: Visual coverage gate
         run: node scripts/check-visual.mjs
 
+      # Also after a timeout (the job is then cancelled), so a slow run leaves its report.
       - name: Upload report on failure
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report
