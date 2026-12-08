@@ -5,7 +5,8 @@ landing page in the browser and the preview the Pages Function serves) and the
 app apply exactly this rule. The file `referral-link-vectors.json` holds the
 cases; both repositories keep a byte-identical copy and run every case against
 their own implementation. Change the rule, this text and the vectors together,
-in both repositories, and raise `version`.
+in both repositories; once a version has been released, a change raises
+`version`.
 
 A link yields one of three results:
 
@@ -17,7 +18,7 @@ A link yields one of three results:
 
 ## R0 Size
 
-The part of a link from its kind to the end of its query, without the fragment, may have at most 2048 characters; a longer link is `rejected`. For `https://realunit.app/invite/AB12CD?x=1` that part is `invite/AB12CD?x=1`; in a carrier of the app it is measured on the RealUnit link inside.
+The part of a link from its kind to the end of its query, without the fragment, may have at most 2048 characters; a longer link is `rejected`. For `https://realunit.app/invite/AB12CD?x=1` that part is `invite/AB12CD?x=1`; in a carrier of the app it is measured on the RealUnit link inside. The same limit applies to a link nested in a query value or in the install referrer, measured literally from its kind to the end of its query.
 
 ## R1 Code
 
