@@ -10,7 +10,6 @@ const {
   SUPPORTED_LANGS,
   I18N,
   resolveLang,
-  isRealUnitHost,
   apiBase,
   hasRequiredParams,
   buildConfirmUrl,
@@ -57,16 +56,10 @@ describe('resolveLang', () => {
   });
 });
 
-describe('isRealUnitHost', () => {
-  test('true for the production and dev hosts', () => {
-    expect(isRealUnitHost('realunit.app')).toBe(true);
-    expect(isRealUnitHost('www.realunit.app')).toBe(true);
-    expect(isRealUnitHost('dev.realunit.app')).toBe(true);
-  });
-
-  test('false for any other host', () => {
-    expect(isRealUnitHost('localhost')).toBe(false);
-    expect(isRealUnitHost('127.0.0.1')).toBe(false);
+describe('host checks', () => {
+  test('only the local preview check is exposed; production names are fixed in apiBase', () => {
+    expect(core.isRealUnitHost).toBeUndefined();
+    expect(typeof core.isLocalPreviewHost).toBe('function');
   });
 });
 
@@ -106,7 +99,6 @@ describe('preview switches only on a local host', () => {
     expect(apiBase({ host: 'dev.realunit.app.', paramApi: OVERRIDE })).toBe(
       'https://dev.api.dfx.swiss',
     );
-    expect(isRealUnitHost('realunit.app.')).toBe(true);
     for (const host of [
       'realunit-web.pages.dev',
       'abc123.realunit-web.pages.dev',

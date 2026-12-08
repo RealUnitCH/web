@@ -9,7 +9,6 @@ const {
   I18N,
   PLACES_URL,
   resolveLang,
-  isRealUnitHost,
   previewMock,
   keepPlace,
   keepPlaces,
@@ -85,13 +84,10 @@ describe('resolveLang', () => {
   });
 });
 
-describe('isRealUnitHost', () => {
-  test('true only for the real and dev hosts', () => {
-    expect(isRealUnitHost('realunit.app')).toBe(true);
-    expect(isRealUnitHost('www.realunit.app')).toBe(true);
-    expect(isRealUnitHost('dev.realunit.app')).toBe(true);
-    expect(isRealUnitHost('localhost')).toBe(false);
-    expect(isRealUnitHost('127.0.0.1')).toBe(false);
+describe('host checks', () => {
+  test('only the local preview check is exposed; production names are fixed in apiBase', () => {
+    expect(core.isRealUnitHost).toBeUndefined();
+    expect(typeof core.isLocalPreviewHost).toBe('function');
   });
 });
 
@@ -119,7 +115,6 @@ describe('previewMock', () => {
     ]) {
       expect([host, previewMock(host, 'places')]).toEqual([host, null]);
     }
-    expect(isRealUnitHost('realunit.app.')).toBe(true);
   });
 
   test('accepts the mocks only on the local dev hosts', () => {

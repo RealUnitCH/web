@@ -13,11 +13,6 @@
 
   var SUPPORTED_LANGS = ['de', 'en'];
 
-  // The host names realunit.app is served under. On these the local-preview mock
-  // hook is refused and the API base is fixed, so a shared production link can
-  // neither render a spoofed confirmation nor be pointed at an arbitrary API.
-  var REALUNIT_HOSTS = ['realunit.app', 'www.realunit.app', 'dev.realunit.app'];
-
   // Copy for every state, German (authored) + English. Both languages carry the
   // exact same keys — test/confirm-core.test.mjs enforces parity and that every
   // data-i18n key used in the page is present here.
@@ -116,10 +111,6 @@
       .replace(/\.$/, '');
   }
 
-  function isRealUnitHost(host) {
-    return REALUNIT_HOSTS.indexOf(foldHost(host)) !== -1;
-  }
-
   function isLocalPreviewHost(host) {
     return LOCAL_PREVIEW_HOSTS.indexOf(foldHost(host)) !== -1;
   }
@@ -203,7 +194,6 @@
     SUPPORTED_LANGS: SUPPORTED_LANGS,
     I18N: I18N,
     resolveLang: resolveLang,
-    isRealUnitHost: isRealUnitHost,
     isLocalPreviewHost: isLocalPreviewHost,
     apiBase: apiBase,
     hasRequiredParams: hasRequiredParams,

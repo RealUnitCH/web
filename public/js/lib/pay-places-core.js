@@ -8,7 +8,6 @@
   'use strict';
 
   var SUPPORTED_LANGS = ['de', 'en'];
-  var REALUNIT_HOSTS = ['realunit.app', 'www.realunit.app', 'dev.realunit.app'];
   var PLACES_URL = 'https://api.opencryptopay.io/map/places?blockchain=Ethereum&asset=ZCHF';
   var BLOCKCHAIN = 'Ethereum';
   var ASSET = 'ZCHF';
@@ -87,10 +86,6 @@
     return String(host || '')
       .toLowerCase()
       .replace(/\.$/, '');
-  }
-
-  function isRealUnitHost(host) {
-    return REALUNIT_HOSTS.indexOf(foldHost(host)) !== -1;
   }
 
   function isLocalPreviewHost(host) {
@@ -191,7 +186,6 @@
     PLACES_URL: PLACES_URL,
     resolveLang: resolveLang,
     mapControlLocale: mapControlLocale,
-    isRealUnitHost: isRealUnitHost,
     isLocalPreviewHost: isLocalPreviewHost,
     previewMock: previewMock,
     keepPlace: keepPlace,

@@ -17,11 +17,6 @@
 
   var SUPPORTED_LANGS = ['de', 'en'];
 
-  // The host names realunit.app is served under. On these the local-preview mock
-  // hook is refused and the API base is fixed, so a shared production link can
-  // neither render a spoofed confirmation nor be pointed at an arbitrary API.
-  var REALUNIT_HOSTS = ['realunit.app', 'www.realunit.app', 'dev.realunit.app'];
-
   // The reasons the API names for a merge request. Each has a sentence in the
   // copy below ('preview.reason.<Reason>'); an unknown reason shows no sentence.
   var REASONS = ['Mail', 'Iban', 'IdentDocument'];
@@ -205,10 +200,6 @@
       .replace(/\.$/, '');
   }
 
-  function isRealUnitHost(host) {
-    return REALUNIT_HOSTS.indexOf(foldHost(host)) !== -1;
-  }
-
   function isLocalPreviewHost(host) {
     return LOCAL_PREVIEW_HOSTS.indexOf(foldHost(host)) !== -1;
   }
@@ -372,7 +363,6 @@
     REASONS: REASONS,
     I18N: I18N,
     resolveLang: resolveLang,
-    isRealUnitHost: isRealUnitHost,
     isLocalPreviewHost: isLocalPreviewHost,
     apiBase: apiBase,
     hasOtp: hasOtp,
