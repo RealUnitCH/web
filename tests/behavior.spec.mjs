@@ -75,6 +75,46 @@ test.describe('confirm-aktionariat flow', () => {
     expect(confirmCalls).toEqual([]);
   });
 
+  test('loading a valid link sends no confirm request and shows what it would confirm', async ({
+    page,
+  }) => {
+    const confirmCalls = [];
+    await page.route(CONFIRM_ENDPOINT, (route) => {
+      confirmCalls.push(route.request().url());
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: '{"status":"confirmed"}',
+      });
+    });
+    await page.goto('/confirm-aktionariat/?email=a%40b.ch&code=C&user=U', {
+      waitUntil: 'networkidle',
+    });
+    await page.waitForTimeout(1000);
+    expect(confirmCalls).toEqual([]);
+    await expect(page.locator('#state-ready')).toBeVisible();
+    await expect(page.locator('#ready-email')).toHaveText('a@b.ch');
+    await expect(page.locator('#confirm')).toHaveText('Jetzt bestätigen');
+  });
+
+  test('the click on the button sends exactly one confirm request', async ({ page }) => {
+    const confirmCalls = [];
+    await page.route(CONFIRM_ENDPOINT, (route) => {
+      confirmCalls.push(route.request().url());
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: '{"status":"confirmed"}',
+      });
+    });
+    await page.goto('/confirm-aktionariat/?email=a%40b.ch&code=C&user=U');
+    await page.locator('#confirm').dblclick();
+    await expect(page.locator('#state-confirmed')).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(confirmCalls).toHaveLength(1);
+    expect(confirmCalls[0]).toContain('email=a%40b.ch');
+  });
+
   for (const state of ['confirmed', 'invalid', 'no-registration', 'unavailable']) {
     test(`?mock=${state} renders the ${state} state`, async ({ page }) => {
       await page.goto(`/confirm-aktionariat/?mock=${state}`);
@@ -95,6 +135,7 @@ test.describe('confirm-aktionariat flow', () => {
       });
     });
     await page.goto('/confirm-aktionariat/?email=a%40b.ch&code=CODE1&user=U1');
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-confirmed')).toBeVisible();
     expect(requestedUrl).toContain('https://dev.api.dfx.swiss/v1/realunit/confirm-aktionariat');
     expect(requestedUrl).toContain('email=a%40b.ch');
@@ -115,6 +156,7 @@ test.describe('confirm-aktionariat flow', () => {
       });
     });
     await page.goto('/confirm-aktionariat/?email=Mixed.Case%40Example.COM&code=CoDe1&user=Uu1');
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-confirmed')).toBeVisible();
     expect(requestedUrl).toContain('email=mixed.case%40example.com');
     expect(requestedUrl).not.toContain('Example.COM');
@@ -139,6 +181,7 @@ test.describe('confirm-aktionariat flow', () => {
     await page.goto(
       '/confirm-aktionariat/?email=a%40b.ch&code=C&user=U&address=0xAbC123&api=https%3A%2F%2Fapi.example.test',
     );
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-confirmed')).toBeVisible();
     // the extra mail-link param reaches the chosen API base...
     expect(requestedUrl).toContain('https://api.example.test/v1/realunit/confirm-aktionariat');
@@ -166,6 +209,7 @@ test.describe('confirm-aktionariat flow', () => {
     await page.goto(
       '/confirm-aktionariat/?email=first%40x.ch&code=C&user=U&address=0xAbC&email=second%40y.ch',
     );
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-confirmed')).toBeVisible();
     expect(requestedUrl).toContain('email=first%40x.ch');
     expect(requestedUrl).not.toContain('second');
@@ -175,6 +219,7 @@ test.describe('confirm-aktionariat flow', () => {
   test('a 200 response with the invalid status shows the invalid state', async ({ page }) => {
     await routeConfirm(page, { status: 200, body: { status: 'invalid' } });
     await page.goto('/confirm-aktionariat/?email=a%40b.ch&code=C&user=U');
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-invalid')).toBeVisible();
   });
 
@@ -183,12 +228,14 @@ test.describe('confirm-aktionariat flow', () => {
   }) => {
     await routeConfirm(page, { status: 200, body: { status: 'confirmed_no_registration' } });
     await page.goto('/confirm-aktionariat/?email=a%40b.ch&code=C&user=U');
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-no-registration')).toBeVisible();
   });
 
   test('a non-2xx API response shows the unavailable state', async ({ page }) => {
     await routeConfirm(page, { status: 500, body: {} });
     await page.goto('/confirm-aktionariat/?email=a%40b.ch&code=C&user=U');
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-unavailable')).toBeVisible();
   });
 
@@ -197,12 +244,14 @@ test.describe('confirm-aktionariat flow', () => {
   }) => {
     await routeConfirm(page, { status: 200, body: { status: 'weird' } });
     await page.goto('/confirm-aktionariat/?email=a%40b.ch&code=C&user=U');
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-unavailable')).toBeVisible();
   });
 
   test('a network error shows the unavailable state', async ({ page }) => {
     await page.route(CONFIRM_ENDPOINT, (route) => route.abort());
     await page.goto('/confirm-aktionariat/?email=a%40b.ch&code=C&user=U');
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-unavailable')).toBeVisible();
   });
 
@@ -218,6 +267,7 @@ test.describe('confirm-aktionariat flow', () => {
       });
     });
     await page.goto('/confirm-aktionariat/?email=a%40b.ch&code=C&user=U');
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-unavailable')).toBeVisible();
     await page.locator('#retry').click();
     await expect(page.locator('#state-confirmed')).toBeVisible();
@@ -244,6 +294,7 @@ test.describe('confirm-aktionariat flow', () => {
     await page.goto(
       '/confirm-aktionariat/?email=a%40b.ch&code=C&user=U&api=https%3A%2F%2Fapi.example.test',
     );
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-confirmed')).toBeVisible();
     expect(requestedUrl).toContain('https://api.example.test/v1/realunit/confirm-aktionariat');
   });

@@ -18,6 +18,11 @@ uploaded to Cloudflare Pages.
   RealUnitCH/app; after a new app version of the policy, copy both files and run
   `npm run build:privacy`. `npm run check` fails if the pages are out of date, and a unit test
   pins that the visible text is the app text word for word.
+- `public/confirm-aktionariat/` — the address confirmation behind the Aktionariat
+  mail link. Opening the link confirms nothing: the page shows the e-mail address
+  the link names and sends the confirmation only when the visitor clicks
+  «Jetzt bestätigen», so a mail scanner or link preview cannot confirm on its own.
+  «Erneut versuchen» sends it again after a failure.
 - `public/pay/` and `public/pay/en/` — published OpenCryptoPay places for
   Ethereum and ZCHF (DE/EN). The published list omits supports, and those places
   stay on the map. A present supports list must contain Ethereum and ZCHF exactly.

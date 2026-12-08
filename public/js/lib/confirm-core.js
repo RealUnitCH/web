@@ -25,6 +25,11 @@
     de: {
       'doc.title': 'RealUnit — Adressbestätigung',
       'doc.desc': 'Bestätigung Ihrer RealUnit-Wallet-Adresse.',
+      'ready.title': 'Wallet-Adresse bestätigen',
+      'ready.body':
+        'Mit einem Klick bestätigen Sie Ihre RealUnit-Wallet-Adresse für diese E-Mail-Adresse.',
+      'ready.email': 'E-Mail-Adresse',
+      'ready.cta': 'Jetzt bestätigen',
       'loading.title': 'Bestätigung läuft…',
       'loading.body': 'Einen Moment, wir bestätigen Ihre Wallet-Adresse.',
       'confirmed.title': 'Adresse bestätigt',
@@ -46,6 +51,11 @@
     en: {
       'doc.title': 'RealUnit — Address confirmation',
       'doc.desc': 'Confirm your RealUnit wallet address.',
+      'ready.title': 'Confirm your wallet address',
+      'ready.body':
+        'With one click you confirm your RealUnit wallet address for this email address.',
+      'ready.email': 'Email address',
+      'ready.cta': 'Confirm now',
       'loading.title': 'Confirming…',
       'loading.body': 'One moment — we’re confirming your wallet address.',
       'confirmed.title': 'Address confirmed',
