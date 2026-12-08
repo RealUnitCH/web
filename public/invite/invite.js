@@ -12,11 +12,11 @@
   // page in the formal «Sie» form, so its copy is chosen by path.
   var pathIsPromo = /^\/+promo(\/|$)/i.test(window.location.pathname);
   var copy = core.landingCopy(lang, pathIsPromo ? 'promo' : 'invite');
-  var parsed = core.parseCodeFromLocation(
-    window.location.pathname,
-    window.location.search,
-    window.location.hash,
-  );
+  // Path and query only (docs/referral-link-rule.md). A link that carries no
+  // code and a link the rule rejects both end in the invalid state below,
+  // without a lookup.
+  var link = core.parseCodeFromLocation(window.location.pathname, window.location.search);
+  var parsed = link.status === 'code' ? link : null;
 
   function setText(id, text) {
     var el = document.getElementById(id);

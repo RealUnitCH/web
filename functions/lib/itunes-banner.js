@@ -1,85 +1,27 @@
 /**
  * Inject Smart App Banner app-argument into invite/promo HTML bytes.
  * Safari snapshots apple-itunes-app from the first HTML, before
- * /js/invite-banner.js runs (Offerte Punkt 3). Keep in sync with
- * public/js/lib/invite-core.js itunesBanner + parseCodeFromLocation
- * for canonical /invite|promo/{code} URLs, including ads/Play
- * utm_content / referrer and Facebook/Google/Outlook u= / q= / url=
- * wrapping invite= or a landing URL, plus email `link=` and short
- * `ios-app://{id}/invite|{promo}/{code}` alternate links. An empty or
- * foreign `code=` does not hide a later `invite=` / `promo=`. A foreign https URL is not a
- * code (u=https://example.com); Proofpoint URL Defense and Outlook
- * Safe Links wrapping a RealUnit landing are unwrapped. og:title / twitter:title,
+ * /js/invite-banner.js runs (Offerte Punkt 3). The code comes from the
+ * request URL, read with the same module the landing page uses
+ * (public/js/lib/referral-link.js, the rule in docs/referral-link-rule.md),
+ * so the preview and the page always agree. A link without a code, or one the
+ * rule rejects, gets the generic tags. og:title / twitter:title,
  * og:description, and og:image:alt / twitter:image:alt take the campaign
  * code from the request URL; names wait for lookup JS. Facebook
  * al:ios:url / al:android:url are the custom scheme; al:web:url is HTTPS.
  * al:android:class is the Flutter activity (swiss.realunit.app.MainActivity).
  * Twitter App Card twitter:app:url:* is the same custom scheme.
  */
+// A classic script that sets globalThis.RealUnitReferralLink; imported for
+// that side effect so the Function bundle carries the very file the browser
+// loads.
+import '../../public/js/lib/referral-link.js';
+
 export const APP_STORE_ID = '6759720010';
 export const APP_NAME = 'RealUnit';
 export const ANDROID_PACKAGE = 'swiss.realunit.app';
 export const ANDROID_ACTIVITY = 'swiss.realunit.app.MainActivity';
 export const PLAY_STORE_BASE = 'https://play.google.com/store/apps/details?id=swiss.realunit.app';
-
-const INVISIBLE_CODE_CHARS = /[\u00AD\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g;
-
-function unescapeFullwidthUrlChars(value) {
-  return String(value)
-    .replace(/[\u3000\uFF01-\uFF5E]/g, (ch) => {
-      if (ch === '\u3000') return ' ';
-      return String.fromCharCode(ch.charCodeAt(0) - 0xfee0);
-    })
-    .replace(/\u2044/g, '/')
-    .replace(/\u2215/g, '/')
-    .replace(/\u2236/g, ':')
-    .replace(/\u3002/g, '.')
-    .replace(/\uFF61/g, '.')
-    .replace(/\u2024/g, '.')
-    .replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F]/g, ' ')
-    .replace(/[\u2010-\u2014\u2212\uFE58\uFE63]/g, '-');
-}
-
-function unwrapNestedCode(code) {
-  // Anchored like the browser mirror in public/js/lib/invite-core.js: an
-  // issued code ending in "…INVITE/ABC" must not be folded onto "ABC".
-  const nested = /(?:^|\/)(?:invite|promo)\/([^/?#]+)/i.exec(code);
-  return nested ? nested[1] : code;
-}
-
-function capCode(raw) {
-  if (raw == null) return null;
-  let code = unescapeFullwidthUrlChars(String(raw));
-  code = code.replace(INVISIBLE_CODE_CHARS, '').replace(/\s+/gu, '');
-  if (!code) return null;
-  // Same order as the API sanitizeReferralCode: unwrap before decode so
-  // invite/AB%2F12 stays AB/12, then again after so %2Finvite%2FAB12CD works.
-  code = unwrapNestedCode(code);
-  try {
-    code = decodeURIComponent(code);
-  } catch {
-    // keep the raw value when it is not valid percent-encoding
-  }
-  code = unescapeFullwidthUrlChars(code);
-  code = code.replace(INVISIBLE_CODE_CHARS, '').replace(/\s+/gu, '');
-  code = unwrapNestedCode(code);
-  if (!code) return null;
-  // Same fold as the API sanitizeReferralCode (uppercase, drop trailing punct,
-  // max 32). Cap before the final strip: cutting at 32 can expose a trailing
-  // separator that the strip is meant to remove.
-  code = code.toUpperCase();
-  if (code.length > 32) {
-    code = code.slice(0, 32);
-    // Mirror of the browser cap: a lone surrogate would make encodeURIComponent
-    // throw further down.
-    if (/[\uD800-\uDBFF]$/.test(code)) code = code.slice(0, -1);
-  }
-  code = code.replace(/[.?#&,;!/]+$/g, '');
-  if (!code) return null;
-  // capCode of a leftover URL is never a programme token.
-  if (code.indexOf('://') !== -1) return null;
-  return code;
-}
 
 /**
  * The two marks the landing shells carry in one element and no other page the
@@ -108,25 +50,16 @@ export function isLandingShell(html) {
 }
 
 /**
- * A suffix that names a file rather than a campaign code.
+ * A suffix that names a file rather than a landing.
  *
- * One list, used by both questions that ask it. They used to ask it with two
- * different sets: the gate carried `jpg|jpeg|webp|ico|txt|xml` that the parser
- * lacked, the parser carried `html` that the gate lacked. So `/invite/AB.HTML`
- * passed the gate and then lost its code, while `/invite/AB.JSON` never
- * reached the gate at all.
+ * The gate asks it of the whole path, because `/invite/AB12CD/logo.png` is an
+ * asset request whoever owns the first segment. A code never carries a dot
+ * (docs/referral-link-rule.md), so a suffixed segment is never a code either.
  *
- * The two still ask it of different things, and that is deliberate: the gate
- * asks it of the whole path, because `/invite/AB12CD/logo.png` is an asset
- * request whoever owns the first segment, and the parser asks it of the code
- * segment alone, because that is the part that would become a code. For the
- * two-segment shape a shared link actually has, the two therefore agree, and a
- * case in test/itunes-banner-function.test.mjs holds that.
- *
- * `html` is deliberately not in the list, for one reason: a code that happens
- * to end in `.HTML` stays a code. The shell needs no help from the list —
- * parseLandingFromUrl names `index.html` outright — and the `308` that
- * canonicalises it comes from the platform and is handed on either way.
+ * `html` is deliberately not in the list: the shell itself is
+ * `/invite/index.html`, which the rule reads as a codeless landing, and the
+ * `308` that canonicalises it comes from the platform and is handed on either
+ * way.
  */
 const ASSET_SUFFIX = /\.(js|css|map|png|svg|json|jpg|jpeg|webp|ico|txt|xml)$/i;
 
@@ -143,203 +76,14 @@ export function shouldRewriteItunesBanner(pathname) {
   );
 }
 
-// Proofpoint URL Defense v2 encodes : as -3A and / as _ (same as invite-core).
-function urlDefenseDecode(value) {
-  const lower = String(value).toLowerCase();
-  if (lower.indexOf('realunit.app/') !== -1 || lower.indexOf('realunit.app?') !== -1) {
-    return null;
-  }
-  if (lower.indexOf('realunit') === -1) return null;
-  if (value.indexOf('-') === -1 && value.indexOf('_') === -1) return null;
-  const decoded = String(value)
-    .replace(/-([0-9A-Fa-f]{2})/g, (_, hex) => {
-      const code = parseInt(hex, 16);
-      if (code < 32 || code > 126) return _;
-      return String.fromCharCode(code);
-    })
-    .replace(/_/g, '/');
-  if (decoded === value) return null;
-  if (decoded.toLowerCase().indexOf('realunit.app') === -1) return null;
-  return decoded;
-}
-
-function embeddedRealunitLanding(text) {
-  const value = String(text);
-  const https = value.match(
-    /https?:\/\/(?:www\.|dev\.)?realunit\.app(?=[/?#]|$)(?:\/(?:invite|promo)(?:\/[^\s<>#?&]*)?)?(?:[?#][^\s<>]*)?/i,
-  );
-  if (https) return https[0];
-  // Bounded on the left: without it "evilrealunit.app/invite/X" contains our
-  // host as a substring and would be accepted as one of our landing URLs.
-  const host = value.match(
-    /(?:^|[\s/"'=(<])((?:www\.|dev\.)?realunit\.app\/(?:invite|promo)\/[^\s<>?#&]*)/i,
-  );
-  if (host) return host[1];
-  const wallet = value.match(
-    /realunit-wallet:(?:\/\/)?(?:invite|promo)(?:\/[^\s<>#?]*)?(?:[?#][^\s<>]*)?/i,
-  );
-  if (wallet) return wallet[0];
-  const android = value.match(
-    /android-app:\/\/swiss\.realunit\.app\/https\/(?:www\.|dev\.)?realunit\.app\/(?:invite|promo)(?:\/[^\s<>#?]*)?/i,
-  );
-  if (android) return android[0];
-  const intent = value.match(
-    /intent:\/\/(?:(?:www\.|dev\.)?realunit\.app\/)?(?:invite|promo)(?:\/[^\s<>#?]*)?/i,
-  );
-  if (intent) return intent[0];
-  const iosApp = value.match(
-    /ios-app:\/\/\d+\/(?:realunit-wallet\/)?(?:invite|promo)(?:\/[^\s<>#?]*)?/i,
-  );
-  if (iosApp) return iosApp[0];
-  return null;
-}
-
-function looksLikeUrlValue(text) {
-  return /^(https?:\/\/|[a-z][a-z0-9+.-]*:)/i.test(String(text).trim());
-}
-
-function isRealUnitHostName(host) {
-  const h = String(host || '').toLowerCase();
-  return h === 'realunit.app' || h === 'www.realunit.app' || h === 'dev.realunit.app';
-}
-
-const WRAPPER_QUERY_KEYS = ['utm_content', 'referrer', 'u', 'q', 'url', 'link'];
-const CODE_QUERY_KEYS = ['code', 'invite', 'promo', 'app-argument'];
-
-// Same contract as invite-core codeFromWrappedQueryValue: a RealUnit landing
-// or invite=/promo=/code=, never a foreign https URL or a campaign name.
-function codeFromYahooRu(value, depth) {
-  const match = /RU=(https?(?::|%3A)(?:\/|%2F){2}[^&\s]+)/i.exec(value);
-  if (!match) return null;
-  let inner = match[1].replace(/\/RK=.*$/i, '');
-  try {
-    inner = decodeURIComponent(inner);
-  } catch {
-    // keep the captured value
-  }
-  inner = inner.replace(/(https?:)\/(?!\/)/i, '$1//');
-  if (!/realunit\.app/i.test(inner)) return null;
-  return codeFromWrappedLanding(inner, depth + 1);
-}
-
-function codeFromWrappedLanding(raw, depth) {
-  if (raw == null || raw === '' || depth > 3) return null;
-  const text = String(raw);
-
-  const fromYahoo = codeFromYahooRu(text, depth);
-  if (fromYahoo) return fromYahoo;
-
-  // Wrapper query params first so Proofpoint `&d=` is not glued onto the code.
-  try {
-    const uri = new URL(text);
-    const keys = WRAPPER_QUERY_KEYS;
-    for (let i = 0; i < keys.length; i++) {
-      const val = uri.searchParams.get(keys[i]);
-      if (!val) continue;
-      const from = codeFromWrappedLanding(val, depth + 1);
-      if (from) return from;
-    }
-    if (isRealUnitHostName(uri.hostname)) {
-      const segs = uri.pathname.split('/').filter(Boolean);
-      if (
-        segs.length >= 2 &&
-        /^(invite|promo)$/i.test(segs[0]) &&
-        segs[1].toLowerCase() !== 'index.html'
-      ) {
-        const fromSeg = capCode(segs[1]);
-        if (fromSeg) return fromSeg;
-      }
-      // Try each code key — a foreign `code=` must not hide a later `invite=`.
-      const fromNested = codeFromCodeQueryParams(uri.searchParams, depth + 1);
-      if (fromNested) return fromNested;
-      if (uri.hash && uri.hash.length > 1 && segs.length <= 1) {
-        const fromHash = codeFromQueryCode(uri.hash.replace(/^#/, ''), depth + 1);
-        if (fromHash) return fromHash;
-      }
-    }
-    if (
-      uri.pathname &&
-      uri.pathname.length > 1 &&
-      /realunit\.app|realunit-wallet/i.test(uri.pathname)
-    ) {
-      const fromPath = codeFromWrappedLanding(uri.pathname, depth + 1);
-      if (fromPath) return fromPath;
-    }
-  } catch {
-    // not an absolute URL
-  }
-
-  const defense = urlDefenseDecode(text);
-  if (defense) {
-    const fromDefense = codeFromWrappedLanding(defense, depth + 1);
-    if (fromDefense) return fromDefense;
-  }
-
-  const embedded = embeddedRealunitLanding(text);
-  if (embedded) {
-    const code = capCode(embedded);
-    if (code) return code;
-  }
-
-  if (!looksLikeUrlValue(text) && /(?:^|\/)(invite|promo)\//i.test(text)) {
-    const code = capCode(text);
-    if (code) return code;
-  }
-
-  let qs = text.charAt(0) === '?' ? text.slice(1) : text;
-  if (
-    /^(invite|promo|code)=/i.test(qs) ||
-    (qs.indexOf('&') !== -1 && /(^|&)(invite|promo|code)=/i.test(qs))
-  ) {
-    const params = new URLSearchParams(qs);
-    const innerKeys = ['invite', 'promo', 'code'];
-    for (let i = 0; i < innerKeys.length; i++) {
-      const inner = params.get(innerKeys[i]);
-      if (!inner) continue;
-      const fromInner = codeFromWrappedLanding(inner, depth + 1);
-      if (fromInner) return fromInner;
-      if (!looksLikeUrlValue(inner)) {
-        const code = capCode(inner);
-        if (code) return code;
-      }
-    }
-  }
-
-  return null;
-}
-
-function codeFromUtmOrReferrer(raw) {
-  return codeFromWrappedLanding(raw, 0);
-}
-
-function codeFromWrapperQueryParams(params) {
-  for (let i = 0; i < WRAPPER_QUERY_KEYS.length; i++) {
-    const val = params.get(WRAPPER_QUERY_KEYS[i]);
-    if (!val) continue;
-    const code = codeFromUtmOrReferrer(val);
-    if (code) return code;
-  }
-  return null;
-}
-
-function codeFromCodeQueryParams(params, depth) {
-  for (let i = 0; i < CODE_QUERY_KEYS.length; i++) {
-    const val = params.get(CODE_QUERY_KEYS[i]);
-    if (!val) continue;
-    const code = codeFromQueryCode(val, depth);
-    if (code) return code;
-  }
-  return null;
-}
-
-function codeFromQueryCode(raw, depth) {
-  if (raw == null || raw === '') return null;
-  const wrapped = codeFromWrappedLanding(raw, depth == null ? 0 : depth);
-  if (wrapped) return wrapped;
-  if (looksLikeUrlValue(raw)) return null;
-  return capCode(raw);
-}
-
+/**
+ * The landing a request URL names, read with the shared referral link rule
+ * (docs/referral-link-rule.md, public/js/lib/referral-link.js): path and query
+ * of the request; the fragment never reaches the edge. `null` when the path is
+ * not an invite or promo landing, else `{ kind, status, code }` where `code`
+ * is set only for status `code`. A link the rule rejects is served like a
+ * codeless one: the generic tags, no code anywhere.
+ */
 export function parseLandingFromUrl(urlLike) {
   let url;
   try {
@@ -347,24 +91,8 @@ export function parseLandingFromUrl(urlLike) {
   } catch {
     return null;
   }
-  const parts = url.pathname.split('/').filter(Boolean);
-  const kind = (parts[0] || '').toLowerCase();
-  if (kind !== 'invite' && kind !== 'promo') return null;
-  const segment = parts[1];
-  if (segment && ASSET_SUFFIX.test(segment)) {
-    return { kind, code: null };
-  }
-  let code = segment && segment.toLowerCase() !== 'index.html' ? capCode(segment) : null;
-  if (!code) {
-    code = codeFromCodeQueryParams(url.searchParams);
-  }
-  if (!code) {
-    code = codeFromWrapperQueryParams(url.searchParams);
-  }
-  if (!code && url.hash) {
-    code = codeFromQueryCode(url.hash.replace(/^#/, ''));
-  }
-  return { kind, code };
+  const parsed = globalThis.RealUnitReferralLink.parseLanding(url.pathname, url.search);
+  return parsed.kind ? parsed : null;
 }
 
 export function itunesBanner(kind, code) {

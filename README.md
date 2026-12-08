@@ -29,16 +29,18 @@ uploaded to Cloudflare Pages.
   `GET /v1/realunit/referral/code/:code` (contract:
   [JonnyLuca/dfx-referral-api](https://github.com/JonnyLuca/dfx-referral-api)),
   open `realunit-wallet://invite|promo/{code}`,
-  and pass the code as a Play install referrer. Path and query codes
-  (including ads/Play `utm_content` / `referrer` and Facebook/Google/Outlook
-  `u=` / `q=` / `url=` / email `link=` wrapping `invite=` or a landing URL, with or without
-  `https://`; a campaign name in `utm_content` does not hide a later wrapper key;
-  an empty or foreign `code=` does not hide a later `invite=` / `promo=`;
-  short `ios-app://` alternate links; Proofpoint URL Defense and Outlook Safe Links wrapping a
-  RealUnit landing; a foreign `https://` URL is not a code) are
-  uppercased, stripped of messenger zero-width/fullwidth characters and
-  trailing sentence punct (`!`, `?`, `/`, …), and capped at 32 like the
-  API lookup — including in the crawler HTML bytes Safari snapshots.
+  and pass the code as a Play install referrer. Which code a link carries is
+  decided by one rule, [docs/referral-link-rule.md](docs/referral-link-rule.md),
+  implemented once in `public/js/lib/referral-link.js` and used by both the
+  page and the Pages Function, so the page and the crawler HTML bytes always
+  agree. The landing reads its own path and query, never the fragment. A code
+  is 3 to 32 characters of `A-Z`, `0-9`, `_` and `-` (letters are folded to
+  upper case, nothing else is cleaned up). A link yields one valid code, no code,
+  or is rejected as malformed or ambiguous (for example an encoded slash, an
+  extra path segment, or two different codes); a rejected link shows the
+  invalid state without a lookup and the crawler HTML stays generic. The
+  shared cases are `test/referral-link-vectors.json`, a byte-identical copy of
+  the app's.
   The re-tap hint is iOS-only and invite-only;
   Android keeps the code via the Play referrer. An App Store / Play / CTA tap
   also copies the code (user gesture) so an iOS badge install can still be

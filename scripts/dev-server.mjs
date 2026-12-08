@@ -68,8 +68,20 @@ function sendNotFound(response) {
   send(response, 404, 'Not Found');
 }
 
+// The request path as a file name. A path that does not percent-decode names
+// no file; it is left as it came, so a landing link the referral rule rejects
+// (say /invite/AB%2) still reaches the landing instead of crashing the server.
+function requestPathname(url) {
+  const pathname = new URL(url, `http://127.0.0.1:${port}`).pathname;
+  try {
+    return decodeURIComponent(pathname);
+  } catch {
+    return pathname;
+  }
+}
+
 function resolveRequestPath(url) {
-  const pathname = decodeURIComponent(new URL(url, `http://127.0.0.1:${port}`).pathname);
+  const pathname = requestPathname(url);
   const cleanPath = normalize(pathname).replace(/^(\.\.[/\\])+/, '');
   const filePath = join(root, cleanPath === '/' ? 'index.html' : cleanPath);
   const resolved = resolve(filePath);
@@ -95,7 +107,7 @@ createServer((request, response) => {
   const filePath = resolveRequestPath(originalUrl);
 
   if (!filePath || !existsSync(filePath) || !statSync(filePath).isFile()) {
-    const pathname = decodeURIComponent(new URL(originalUrl, `http://127.0.0.1:${port}`).pathname);
+    const pathname = new URL(originalUrl, `http://127.0.0.1:${port}`).pathname;
     if (pathname === '/invite' || pathname.startsWith('/invite/')) {
       request.url = '/invite/index.html';
     } else if (pathname === '/promo' || pathname.startsWith('/promo/')) {

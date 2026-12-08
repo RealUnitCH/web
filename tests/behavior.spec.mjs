@@ -1760,13 +1760,52 @@ test.describe('invite and promo landing', () => {
         }),
       });
     });
-    await page.goto('/invite/AB%2F12');
+    await page.goto('/invite/%41b12cd');
     await expect(page.locator('#state-ok')).toBeVisible();
-    expect(requestedUrl).toContain('/v1/realunit/referral/code/AB%2F12');
+    expect(requestedUrl).toContain('/v1/realunit/referral/code/AB12CD');
     await expect(page.locator('#ok-cta')).toHaveAttribute(
       'href',
-      'realunit-wallet://invite/AB%2F12',
+      'realunit-wallet://invite/AB12CD',
     );
+  });
+
+  test('a link the referral rule rejects is invalid and makes no lookup', async ({ page }) => {
+    // docs/referral-link-rule.md: an encoded slash, an extra path segment and
+    // two different codes are malformed or ambiguous, so nothing is guessed.
+    const calls = [];
+    await page.route(REFERRAL_CODE_ENDPOINT, (route) => {
+      calls.push(route.request().url());
+      route.fulfill({ status: 200, contentType: 'application/json', body: '{"kind":"promo"}' });
+    });
+    for (const path of [
+      '/promo/ATTK1234%2Fpromo%2FEVT1',
+      '/promo/EVT1/realunit-wallet:promo/ATTK1234',
+      '/invite/AAA111?code=BBB222',
+    ]) {
+      await page.goto(path);
+      await expect(page.locator('#state-invalid')).toBeVisible();
+      await expect(page.locator('#ok-code')).toBeHidden();
+      await expect(page.locator('meta[name="apple-itunes-app"]')).toHaveAttribute(
+        'content',
+        'app-id=6759720010',
+      );
+      await expect(page.locator('a[data-store="play"]').first()).not.toHaveAttribute(
+        'href',
+        /referrer=/,
+      );
+    }
+    expect(calls).toEqual([]);
+  });
+
+  test('the fragment carries no code', async ({ page }) => {
+    const calls = [];
+    await page.route(REFERRAL_CODE_ENDPOINT, (route) => {
+      calls.push(route.request().url());
+      route.fulfill({ status: 200, contentType: 'application/json', body: '{"kind":"invite"}' });
+    });
+    await page.goto('/invite#AB12CD');
+    await expect(page.locator('#state-invalid')).toBeVisible();
+    expect(calls).toEqual([]);
   });
 
   test('the invite and promo landings carry the advertising and prospectus note in every state', async ({
@@ -2062,7 +2101,7 @@ test.describe('invite and promo landing', () => {
     );
   });
 
-  test('Smart App Banner skips a foreign code= and uses a later invite=', async ({ page }) => {
+  test('Smart App Banner stays generic when code= holds a foreign link', async ({ page }) => {
     await page.route('**/invite/invite.js', (route) =>
       route.fulfill({
         status: 200,
@@ -2073,11 +2112,13 @@ test.describe('invite and promo landing', () => {
     await page.goto('/invite?code=https://example.com/foo&invite=AB12CD&mock=1');
     await expect(page.locator('meta[name="apple-itunes-app"]')).toHaveAttribute(
       'content',
-      'app-id=6759720010, app-argument=realunit-wallet://invite/AB12CD',
+      'app-id=6759720010',
     );
   });
 
-  test('Smart App Banner skips a foreign nested code= inside utm_content', async ({ page }) => {
+  test('Smart App Banner stays generic when a nested link holds a foreign code=', async ({
+    page,
+  }) => {
     await page.route('**/invite/invite.js', (route) =>
       route.fulfill({
         status: 200,
@@ -2094,7 +2135,7 @@ test.describe('invite and promo landing', () => {
     );
     await expect(page.locator('meta[name="apple-itunes-app"]')).toHaveAttribute(
       'content',
-      'app-id=6759720010, app-argument=realunit-wallet://invite/AB12CD',
+      'app-id=6759720010',
     );
   });
 
@@ -2119,7 +2160,9 @@ test.describe('invite and promo landing', () => {
     );
   });
 
-  test('Smart App Banner unwraps email link= and ios-app utm_content', async ({ page }) => {
+  test('Smart App Banner unwraps email link= but no other scheme in utm_content', async ({
+    page,
+  }) => {
     await page.route('**/invite/invite.js', (route) =>
       route.fulfill({
         status: 200,
@@ -2139,7 +2182,7 @@ test.describe('invite and promo landing', () => {
     );
     await expect(page.locator('meta[name="apple-itunes-app"]')).toHaveAttribute(
       'content',
-      'app-id=6759720010, app-argument=realunit-wallet://invite/AB12CD',
+      'app-id=6759720010',
     );
     await page.goto('/invite?link=hello&mock=1');
     await expect(page.locator('meta[name="apple-itunes-app"]')).toHaveAttribute(
