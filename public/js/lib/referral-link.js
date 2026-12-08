@@ -22,8 +22,9 @@
   var CODE_KEYS = ['code', 'app-argument', 'invite', 'promo'];
   var WRAPPER_KEYS = ['utm_content', 'referrer', 'u', 'q', 'url', 'link'];
   var CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{2,31}$/;
-  var SCHEME_PATTERN = /^([A-Za-z][A-Za-z0-9+.-]*):/;
-  var RAW_HOST_PATTERN = /^[A-Za-z0-9.:-]*$/;
+  // R4: a link value starts with one of these; ASCII letters in any case.
+  var HTTP_PATTERN = /^https?:\/\//i;
+  var WALLET_PATTERN = /^realunit-wallet:/i;
 
   // Thrown inside one evaluation and turned into status 'rejected' at the top.
   var REJECT = { rejected: true };
@@ -77,9 +78,11 @@
     return [code];
   }
 
+  // R4: split on `&`, each part at its first `=`. A leading `?` is not
+  // removed here: the caller passes the text after the `?` of a link, and a
+  // nested query (R5) keeps it as part of its first key.
   function splitQuery(query) {
     var raw = String(query);
-    if (raw.charAt(0) === '?') raw = raw.slice(1);
     if (raw === '') return [];
     var out = [];
     var parts = raw.split('&');
@@ -99,54 +102,53 @@
     return out;
   }
 
-  // R4: a value examined as a link is cleaned the way a browser cleans a URL:
-  // leading and trailing C0 controls and spaces go, and every ASCII tab and
-  // newline goes, so `ht\ttps://…` and ` https://…` are read as links. A value
-  // examined as a code is not cleaned.
-  function cleanValue(value) {
-    return value.replace(/^[\u0000- ]+|[\u0000- ]+$/g, '').replace(/[\t\n\r]/g, '');
+  // R4: a decoded value that starts with http://, https:// or
+  // realunit-wallet: (ASCII letters in any case) is a link value. Nothing is
+  // trimmed or removed first.
+  function isLinkValue(value) {
+    return HTTP_PATTERN.test(value) || WALLET_PATTERN.test(value);
   }
 
-  // R2: the raw host of a nested link, the text between `//` and the next `/`,
-  // `?`, `#` or the end, may hold only ASCII letters, digits, `.`, `-` and `:`.
-  // A percent-escape or a non-ASCII character would be mapped onto a host by
-  // the URL parser; such a link is rejected instead.
-  function checkRawHost(value) {
-    var start = value.indexOf('//');
-    if (start === -1) return;
-    var host = value.slice(start + 2).split(/[/?#]/)[0];
-    if (!RAW_HOST_PATTERN.test(host)) reject();
+  // Folds ASCII letters only: toLowerCase() would also map, for example, the
+  // Kelvin sign onto k.
+  function lowerAscii(value) {
+    return value.replace(/[A-Z]+/g, function (letters) {
+      return letters.toLowerCase();
+    });
   }
 
-  // R2 without the app carriers: an http(s) link on one of the three hosts, or
-  // the realunit-wallet scheme. Read as a browser reads it. Returns
-  // { pathname, search } or null when the value is not such a link. `value`
-  // is already cleaned (cleanValue).
-  function readRealUnitLink(value) {
-    var scheme = SCHEME_PATTERN.exec(value);
-    if (!scheme) return null;
-    var name = scheme[1].toLowerCase();
-    if (name !== 'http' && name !== 'https' && name !== 'realunit-wallet') return null;
-    checkRawHost(value);
-    var url;
-    try {
-      url = new URL(value);
-    } catch (e) {
-      return null;
+  // R5: a link value read literally, never by a URL parser: no character is
+  // removed, `\` is an ordinary character, dot segments stay. Returns
+  // { path, query } with the path still carrying its kind (one leading `/`
+  // at most, which kindOf and readPath remove), or null when the link is
+  // foreign: another host, or a first path element that is not exactly
+  // invite or promo.
+  function readNestedLinkText(value) {
+    var rest;
+    var http = HTTP_PATTERN.exec(value);
+    if (http) {
+      rest = value.slice(http[0].length);
+      var hostEnd = rest.search(/[/?#]/);
+      if (hostEnd === -1) hostEnd = rest.length;
+      if (REALUNIT_HOSTS.indexOf(lowerAscii(rest.slice(0, hostEnd))) === -1) return null;
+      rest = rest.slice(hostEnd);
+    } else {
+      rest = value.slice('realunit-wallet:'.length);
+      if (rest.slice(0, 2) === '//') rest = rest.slice(2);
     }
-    if (name === 'http' || name === 'https') {
-      if (REALUNIT_HOSTS.indexOf(url.host) === -1) return null;
-      return { pathname: url.pathname, search: url.search };
-    }
-    // realunit-wallet://invite/X carries the kind as its host,
-    // realunit-wallet:invite/X as the start of an opaque path.
-    var pathname = url.host ? '/' + url.host + url.pathname : '/' + url.pathname;
-    return { pathname: pathname, search: url.search };
+    // Anything from `#` on is ignored; the path ends at the first `?`.
+    var hash = rest.indexOf('#');
+    if (hash !== -1) rest = rest.slice(0, hash);
+    var question = rest.indexOf('?');
+    var path = question === -1 ? rest : rest.slice(0, question);
+    var query = question === -1 ? '' : rest.slice(question + 1);
+    if (!kindOf(path)) return null;
+    return { path: path, query: query };
   }
 
-  // R4 for one query. `nested` is true inside a nested link or nested query
-  // (R5): there a code key must hold a code, and a wrapper key may not nest
-  // again. Returns the codes the query names.
+  // R4 for one query, the text after the `?`. `nested` is true inside a
+  // nested link or nested query (R5): there a code key must hold a code, and
+  // a wrapper key may not nest again. Returns the codes the query names.
   function readQuery(query, kind, nested) {
     var codes = [];
     var parts = splitQuery(query);
@@ -168,8 +170,10 @@
           codes.push(code);
           continue;
         }
-        if (nested) reject();
-        var link = readRealUnitLink(cleanValue(value));
+        // Inside a nested value nothing nests further; outside, the value
+        // must be a link value whose link is RealUnit and carries a code.
+        if (nested || !isLinkValue(value)) reject();
+        var link = readNestedLinkText(value);
         if (!link) reject();
         var fromLink = readNestedLink(link, kind);
         if (!fromLink.length) reject();
@@ -177,27 +181,26 @@
         continue;
       }
       // A wrapper key.
-      var cleaned = cleanValue(value);
-      var wrapped = readRealUnitLink(cleaned);
-      if (nested) {
-        if (wrapped || value.indexOf('=') !== -1) reject();
+      var hasEquals = value.indexOf('=') !== -1;
+      if (isLinkValue(value)) {
+        if (nested) reject();
+        var wrapped = readNestedLinkText(value);
+        // A foreign or codeless nested link is ignored.
+        if (wrapped) codes = codes.concat(readNestedLink(wrapped, kind));
         continue;
       }
-      if (wrapped) {
-        codes = codes.concat(readNestedLink(wrapped, kind));
-        continue;
-      }
-      if (SCHEME_PATTERN.test(cleaned)) continue;
-      // A nested query (R5). Anything else is a campaign name.
-      if (value.indexOf('=') !== -1) codes = codes.concat(readQuery(value, kind, true));
+      if (!hasEquals) continue; // A campaign name or text with another scheme.
+      if (nested) reject();
+      // A nested query (R5): the whole value, a leading `?` included.
+      codes = codes.concat(readQuery(value, kind, true));
     }
     return codes;
   }
 
   // R5: one level deep, same kind as the outer link.
   function readNestedLink(link, kind) {
-    if (kindOf(link.pathname) !== kind) reject();
-    return readPath(link.pathname).concat(readQuery(link.search, kind, true));
+    if (kindOf(link.path) !== kind) reject();
+    return readPath(link.path).concat(readQuery(link.query, kind, true));
   }
 
   // R7.
@@ -226,7 +229,9 @@
       // R0: the part from the kind to the end of the query, so the path
       // without its leading slash, then the query with its `?`.
       if (path.replace(/^\//, '').length + query.length > MAX_LINK_LENGTH) reject();
-      return result(kind, readPath(path).concat(readQuery(query, kind, false)));
+      // R4: the query is the text after the `?`.
+      var afterQuestion = query.charAt(0) === '?' ? query.slice(1) : query;
+      return result(kind, readPath(path).concat(readQuery(afterQuestion, kind, false)));
     } catch (e) {
       // A rejection, or anything unforeseen: fail closed, never guess a code.
       return { kind: kind, status: 'rejected', code: null };

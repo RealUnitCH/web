@@ -45,7 +45,10 @@ uploaded to Cloudflare Pages.
   extra path segment, or two different codes); a rejected link shows the
   invalid state without a lookup and the crawler HTML stays generic. The
   shared cases are `test/referral-link-vectors.json`, a byte-identical copy of
-  the app's.
+  the app's. `test/referral-link-corpus.json` holds about 1500 more links that
+  `scripts/referral-link-corpus.mjs` generates (seeded) with this site's
+  results, for the app to compare its own reading against; a test regenerates
+  it, so it cannot go stale.
   The re-tap hint is iOS-only and invite-only;
   Android keeps the code via the Play referrer. An App Store / Play / CTA tap
   also copies the code (user gesture) so an iOS badge install can still be

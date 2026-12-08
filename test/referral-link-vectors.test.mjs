@@ -10,7 +10,7 @@ import { parseLandingFromUrl } from '../functions/lib/itunes-banner.js';
 // The shared cases of docs/referral-link-rule.md. The app keeps a byte-identical
 // copy; the hash pins this copy so it cannot drift from the app's silently.
 const VECTORS_PATH = resolve('test/referral-link-vectors.json');
-const VECTORS_SHA256 = 'b84c5a25d248c10f12b4a52798a6eaba12ace7797a09b6646f03794f0ab1b41a';
+const VECTORS_SHA256 = '6898e8aba8a6685d7922d36c7888232dacc53d3694b1e96610f31a85b40e43e6';
 const raw = readFileSync(VECTORS_PATH);
 const vectors = JSON.parse(raw.toString('utf8'));
 const webLinks = vectors.cases.filter((c) => c.type === 'link' && c.web === true);

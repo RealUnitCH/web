@@ -462,8 +462,8 @@
       "web": true,
       "input": "https://realunit.app/invite?code=https%3Arealunit.app%2Finvite%2FAB12CD",
       "kind": "invite",
-      "status": "code",
-      "code": "AB12CD"
+      "status": "rejected",
+      "code": null
     },
     {
       "id": "query-foreign-wrapper-ignored",
@@ -575,55 +575,181 @@
       "code": null
     },
     {
-      "id": "reject-query-nested-tab-scheme",
+      "id": "query-nested-tab-scheme-ignored",
       "type": "link",
       "web": true,
       "input": "https://realunit.app/invite/AAA111?u=ht%09tps://realunit.app/invite/BBB222",
-      "kind": "invite",
-      "status": "rejected",
-      "code": null
-    },
-    {
-      "id": "reject-query-nested-leading-space",
-      "type": "link",
-      "web": true,
-      "input": "https://realunit.app/invite/AAA111?u=%20https://realunit.app/invite/BBB222",
-      "kind": "invite",
-      "status": "rejected",
-      "code": null
-    },
-    {
-      "id": "query-nested-leading-space-same",
-      "type": "link",
-      "web": true,
-      "input": "https://realunit.app/invite/AAA111?code=%20https://realunit.app/invite/AAA111",
       "kind": "invite",
       "status": "code",
       "code": "AAA111"
     },
     {
-      "id": "reject-query-nested-fullwidth-host",
+      "id": "query-nested-leading-space-ignored",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite/AAA111?u=%20https://realunit.app/invite/BBB222",
+      "kind": "invite",
+      "status": "code",
+      "code": "AAA111"
+    },
+    {
+      "id": "reject-query-nested-leading-space-code",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite/AAA111?code=%20https://realunit.app/invite/AAA111",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "id": "none-query-nested-fullwidth-host",
       "type": "link",
       "web": true,
       "input": "https://realunit.app/invite?u=https://%EF%BD%92ealunit.app/invite/BBB222",
       "kind": "invite",
-      "status": "rejected",
+      "status": "none",
       "code": null
     },
     {
-      "id": "reject-query-nested-escaped-host",
+      "id": "none-query-nested-escaped-host",
       "type": "link",
       "web": true,
       "input": "https://realunit.app/invite?u=https://realunit%252Eapp/invite/BBB222",
+      "kind": "invite",
+      "status": "none",
+      "code": null
+    },
+    {
+      "id": "none-query-nested-foreign-escaped-host",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite?u=https://exam%2570le.com/x",
+      "kind": "invite",
+      "status": "none",
+      "code": null
+    },
+    {
+      "id": "query-nested-wallet-double-slash-in-query",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite?u=realunit-wallet%3Ainvite%2FAB12CD%3Fx%3D%2F%2F%2541",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "id": "none-query-nested-leading-question",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite?u=%3Fcode%3DAB12CD",
+      "kind": "invite",
+      "status": "none",
+      "code": null
+    },
+    {
+      "id": "reject-query-nested-wrapper-with-equals",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite/AB12CD?u=https%3A%2F%2Frealunit.app%2Finvite%2FAB12CD%3Futm_content%3Dmailto%3Aa%3Db",
       "kind": "invite",
       "status": "rejected",
       "code": null
     },
     {
-      "id": "reject-query-nested-foreign-escaped-host",
+      "id": "query-nested-query-scheme-key",
       "type": "link",
       "web": true,
-      "input": "https://realunit.app/invite?u=https://exam%2570le.com/x",
+      "input": "https://realunit.app/invite?u=%20x%3Ay%26code%3DAB12CD",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "id": "none-query-nested-backslash-host",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite?u=https%3A%2F%2Frealunit.app%5Cinvite%5CAB12CD",
+      "kind": "invite",
+      "status": "none",
+      "code": null
+    },
+    {
+      "id": "reject-query-nested-dot-segment",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite?code=https%3A%2F%2Frealunit.app%2Fpromo%2F..%2Finvite%2FAB12CD",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "id": "none-query-nested-root",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite?u=https%3A%2F%2Frealunit.app%2F%3Fcode%3DAB12CD",
+      "kind": "invite",
+      "status": "none",
+      "code": null
+    },
+    {
+      "id": "reject-query-nested-root-under-code",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite?code=https%3A%2F%2Frealunit.app%2F%3Fcode%3DAB12CD",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "id": "query-nested-upper-scheme-host",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite?code=HTTPS%3A%2F%2FWWW.REALUNIT.APP%2Finvite%2FAB12CD",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "id": "none-query-nested-port",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite?u=https%3A%2F%2Frealunit.app%3A443%2Finvite%2FAB12CD",
+      "kind": "invite",
+      "status": "none",
+      "code": null
+    },
+    {
+      "id": "query-nested-fragment-before-query",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite?code=https%3A%2F%2Frealunit.app%2Finvite%2FAB12CD%23x%3Fcode%3DZZZ999",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "id": "query-nested-wallet-triple-slash",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite?code=realunit-wallet%3A%2F%2F%2Finvite%2FAB12CD",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "id": "query-nested-query-other-scheme",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite?u=mailto%3Aa%26code%3DAB12CD",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "id": "reject-query-nested-query-link-under-code",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite?u=code%3Dhttps%253A%252F%252Frealunit.app%252Finvite%252FAB12CD",
       "kind": "invite",
       "status": "rejected",
       "code": null

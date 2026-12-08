@@ -53,10 +53,67 @@ describe('referral link module', () => {
     expect(parseLanding('/invite', '?u=http%3A%2F%2F')).toEqual(none('invite'));
   });
 
-  test('a nested host with a character outside the plain host set rejects', () => {
-    expect(parseLanding('/invite', '?u=http%3A%2F%2F%5B')).toEqual(rejected('invite'));
-    expect(parseLanding('/invite', '?u=realunit-wallet%3A%2F%2Finv%2525ite')).toEqual(
+  test('a nested link is read literally, never by a URL parser', () => {
+    // The host is the text up to the first `/`, `?`, `#` or the end, compared
+    // exactly (ASCII letters in any case); anything else is foreign.
+    expect(parseLanding('/invite', '?u=http%3A%2F%2F%5B')).toEqual(none('invite'));
+    expect(parseLanding('/invite', '?u=' + encodeURIComponent('https://realunit.app'))).toEqual(
+      none('invite'),
+    );
+    expect(parseLanding('/invite', '?code=' + encodeURIComponent('https://realunit.app'))).toEqual(
       rejected('invite'),
+    );
+    expect(
+      parseLanding(
+        '/invite',
+        '?code=' + encodeURIComponent('hTtP://Dev.RealUnit.App/invite/ab12cd'),
+      ),
+    ).toEqual(code('invite', 'AB12CD'));
+    // Only ASCII letters fold: a host that differs outside ASCII is foreign.
+    expect(
+      parseLanding('/invite', '?code=' + encodeURIComponent('https://realunit.appK/invite/AB12CD')),
+    ).toEqual(rejected('invite'));
+    // A first path element that is not exactly invite or promo is foreign.
+    expect(parseLanding('/invite', '?u=realunit-wallet%3A%2F%2Finv%2525ite')).toEqual(
+      none('invite'),
+    );
+    // One leading `/` after the optional `//` of the app scheme is removed.
+    expect(
+      parseLanding('/invite', '?code=' + encodeURIComponent('realunit-wallet:///invite/AB12CD')),
+    ).toEqual(code('invite', 'AB12CD'));
+    expect(
+      parseLanding('/invite', '?code=' + encodeURIComponent('REALUNIT-WALLET:/invite?code=AB12CD')),
+    ).toEqual(code('invite', 'AB12CD'));
+  });
+
+  test('a fragment ends a nested link, also before its `?`', () => {
+    const nested = (link) => '?code=' + encodeURIComponent(link);
+    expect(
+      parseLanding('/invite', nested('https://realunit.app/invite/AB12CD#x?code=ZZZ999')),
+    ).toEqual(code('invite', 'AB12CD'));
+    expect(
+      parseLanding('/invite', nested('https://realunit.app/invite?code=AB12CD#&code=ZZZ999')),
+    ).toEqual(code('invite', 'AB12CD'));
+    expect(parseLanding('/invite', nested('https://realunit.app#/invite/AB12CD'))).toEqual(
+      rejected('invite'),
+    );
+  });
+
+  test('a nested query keeps its text as it is', () => {
+    // A leading `?` is part of the first key; a value under a code key is not
+    // cut at a `#`.
+    expect(parseLanding('/invite', '?u=' + encodeURIComponent('?code=AB12CD&code=AB12CD'))).toEqual(
+      code('invite', 'AB12CD'),
+    );
+    expect(parseLanding('/invite', '?u=' + encodeURIComponent('code=AB12CD#x'))).toEqual(
+      rejected('invite'),
+    );
+    // Text with another scheme is a nested query once it holds `=`.
+    expect(parseLanding('/invite', '?u=' + encodeURIComponent('mailto:a&code=AB12CD'))).toEqual(
+      code('invite', 'AB12CD'),
+    );
+    expect(parseLanding('/invite', '?u=' + encodeURIComponent('mailto:a?code=AB12CD'))).toEqual(
+      none('invite'),
     );
   });
 
@@ -66,9 +123,18 @@ describe('referral link module', () => {
     expect(parseLanding('/invite', inner('?utm_content=spring'))).toEqual(code('invite', 'AB12CD'));
     expect(parseLanding('/invite', inner('?code=AB-12!'))).toEqual(rejected('invite'));
     expect(parseLanding('/invite', inner('?referrer=invite%3DAB12CD'))).toEqual(rejected('invite'));
+    // The root has no kind: the nested link is foreign, so a wrapper ignores it.
     expect(parseLanding('/invite', '?u=' + encodeURIComponent('https://realunit.app/'))).toEqual(
-      rejected('invite'),
+      none('invite'),
     );
+    // Nothing nests further: a link value under a code key of a nested query.
+    expect(
+      parseLanding(
+        '/invite',
+        '?u=' +
+          encodeURIComponent('code=' + encodeURIComponent('https://realunit.app/invite/AB12CD')),
+      ),
+    ).toEqual(rejected('invite'));
   });
 
   test('`//` after the kind rejects, also in a nested link', () => {
