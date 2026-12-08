@@ -28,7 +28,7 @@ counts the same whether it arrives escaped or not. For
 `https://realunit.app/invite/AB12CD?x=1` that part is `invite/AB12CD?x=1`; in a
 carrier of the app it is counted on the RealUnit link inside. The same limit
 applies to a link nested in a query value or in the install referrer, counted
-literally from its kind to the end of its query. The same limit applies to a link nested in a query value or in the install referrer, measured literally from its kind to the end of its query.
+literally from its kind to the end of its query.
 
 ## R1 Code
 
