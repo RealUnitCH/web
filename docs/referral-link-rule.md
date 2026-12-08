@@ -35,6 +35,8 @@ A RealUnit link is one of:
 - `realunit-wallet://` or `realunit-wallet:` (the kind directly after the
   scheme).
 
+In a nested value (after the decoding of R4), the host is the text between `//` and the next `/`, `?`, `#` or the end. A nested value with a scheme of R2 whose host contains anything other than ASCII letters, digits, `.`, `-` and `:` (a percent-escape or a non-ASCII character included) is `rejected`; it is never mapped onto a RealUnit host.
+
 The app also receives these carriers and reads the RealUnit link inside them
 with the same rule (the `#Intent;…` fragment is ignored):
 
@@ -73,7 +75,7 @@ The raw query is split on `&`; each part at its first `=` into key and value.
 `+` means a space. The key is percent-decoded; a part whose key does not decode
 is ignored, as is every key not named below (keys are compared exactly,
 `Code` is not `code`). The value of a named key is
-percent-decoded strictly; if that fails, the link is `rejected`. An empty value
+percent-decoded strictly; if that fails, the link is `rejected`. Before a value is examined as a link, it is cleaned the way a browser cleans a URL: leading and trailing C0 control characters and spaces are removed, and every ASCII tab and newline is removed. A value examined as a code is not cleaned. An empty value
 is ignored. Every occurrence of a key counts.
 
 - Code keys `code`, `app-argument`, `invite`, `promo`. `invite` and `promo` must

@@ -575,6 +575,69 @@
       "code": null
     },
     {
+      "id": "reject-query-nested-tab-scheme",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite/AAA111?u=ht%09tps://realunit.app/invite/BBB222",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "id": "reject-query-nested-leading-space",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite/AAA111?u=%20https://realunit.app/invite/BBB222",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "id": "query-nested-leading-space-same",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite/AAA111?code=%20https://realunit.app/invite/AAA111",
+      "kind": "invite",
+      "status": "code",
+      "code": "AAA111"
+    },
+    {
+      "id": "reject-query-nested-fullwidth-host",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite?u=https://%EF%BD%92ealunit.app/invite/BBB222",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "id": "reject-query-nested-escaped-host",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite?u=https://realunit%252Eapp/invite/BBB222",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "id": "reject-query-nested-foreign-escaped-host",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite?u=https://exam%2570le.com/x",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "id": "reject-query-code-leading-space",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite?code=%20AB12CD",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
       "id": "reject-query-space",
       "type": "link",
       "web": true,

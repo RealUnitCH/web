@@ -23,6 +23,7 @@
   var WRAPPER_KEYS = ['utm_content', 'referrer', 'u', 'q', 'url', 'link'];
   var CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{2,31}$/;
   var SCHEME_PATTERN = /^([A-Za-z][A-Za-z0-9+.-]*):/;
+  var RAW_HOST_PATTERN = /^[A-Za-z0-9.:-]*$/;
 
   // Thrown inside one evaluation and turned into status 'rejected' at the top.
   var REJECT = { rejected: true };
@@ -98,13 +99,35 @@
     return out;
   }
 
+  // R4: a value examined as a link is cleaned the way a browser cleans a URL:
+  // leading and trailing C0 controls and spaces go, and every ASCII tab and
+  // newline goes, so `ht\ttps://…` and ` https://…` are read as links. A value
+  // examined as a code is not cleaned.
+  function cleanValue(value) {
+    return value.replace(/^[\u0000- ]+|[\u0000- ]+$/g, '').replace(/[\t\n\r]/g, '');
+  }
+
+  // R2: the raw host of a nested link, the text between `//` and the next `/`,
+  // `?`, `#` or the end, may hold only ASCII letters, digits, `.`, `-` and `:`.
+  // A percent-escape or a non-ASCII character would be mapped onto a host by
+  // the URL parser; such a link is rejected instead.
+  function checkRawHost(value) {
+    var start = value.indexOf('//');
+    if (start === -1) return;
+    var host = value.slice(start + 2).split(/[/?#]/)[0];
+    if (!RAW_HOST_PATTERN.test(host)) reject();
+  }
+
   // R2 without the app carriers: an http(s) link on one of the three hosts, or
   // the realunit-wallet scheme. Read as a browser reads it. Returns
-  // { pathname, search } or null when the value is not such a link.
+  // { pathname, search } or null when the value is not such a link. `value`
+  // is already cleaned (cleanValue).
   function readRealUnitLink(value) {
     var scheme = SCHEME_PATTERN.exec(value);
     if (!scheme) return null;
     var name = scheme[1].toLowerCase();
+    if (name !== 'http' && name !== 'https' && name !== 'realunit-wallet') return null;
+    checkRawHost(value);
     var url;
     try {
       url = new URL(value);
@@ -115,7 +138,6 @@
       if (REALUNIT_HOSTS.indexOf(url.host) === -1) return null;
       return { pathname: url.pathname, search: url.search };
     }
-    if (name !== 'realunit-wallet') return null;
     // realunit-wallet://invite/X carries the kind as its host,
     // realunit-wallet:invite/X as the start of an opaque path.
     var pathname = url.host ? '/' + url.host + url.pathname : '/' + url.pathname;
@@ -147,7 +169,7 @@
           continue;
         }
         if (nested) reject();
-        var link = readRealUnitLink(value);
+        var link = readRealUnitLink(cleanValue(value));
         if (!link) reject();
         var fromLink = readNestedLink(link, kind);
         if (!fromLink.length) reject();
@@ -155,7 +177,8 @@
         continue;
       }
       // A wrapper key.
-      var wrapped = readRealUnitLink(value);
+      var cleaned = cleanValue(value);
+      var wrapped = readRealUnitLink(cleaned);
       if (nested) {
         if (wrapped || value.indexOf('=') !== -1) reject();
         continue;
@@ -164,7 +187,7 @@
         codes = codes.concat(readNestedLink(wrapped, kind));
         continue;
       }
-      if (SCHEME_PATTERN.test(value)) continue;
+      if (SCHEME_PATTERN.test(cleaned)) continue;
       // A nested query (R5). Anything else is a campaign name.
       if (value.indexOf('=') !== -1) codes = codes.concat(readQuery(value, kind, true));
     }

@@ -49,8 +49,15 @@ describe('referral link module', () => {
   });
 
   test('an http value that is no URL is no link', () => {
-    expect(parseLanding('/invite', '?code=http%3A%2F%2F%5B')).toEqual(rejected('invite'));
-    expect(parseLanding('/invite', '?u=http%3A%2F%2F%5B')).toEqual(none('invite'));
+    expect(parseLanding('/invite', '?code=http%3A%2F%2F')).toEqual(rejected('invite'));
+    expect(parseLanding('/invite', '?u=http%3A%2F%2F')).toEqual(none('invite'));
+  });
+
+  test('a nested host with a character outside the plain host set rejects', () => {
+    expect(parseLanding('/invite', '?u=http%3A%2F%2F%5B')).toEqual(rejected('invite'));
+    expect(parseLanding('/invite', '?u=realunit-wallet%3A%2F%2Finv%2525ite')).toEqual(
+      rejected('invite'),
+    );
   });
 
   test('inside a nested link a campaign name is ignored and a non-code is rejected', () => {
