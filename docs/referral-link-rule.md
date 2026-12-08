@@ -35,8 +35,6 @@ A RealUnit link is one of:
 - `realunit-wallet://` or `realunit-wallet:` (the kind directly after the
   scheme).
 
-In a nested value (after the decoding of R4), the host is the text between `//` and the next `/`, `?`, `#` or the end. A nested value with a scheme of R2 whose host contains anything other than ASCII letters, digits, `.`, `-` and `:` (a percent-escape or a non-ASCII character included) is `rejected`; it is never mapped onto a RealUnit host.
-
 The app also receives these carriers and reads the RealUnit link inside them
 with the same rule (the `#Intent;…` fragment is ignored):
 
@@ -49,11 +47,12 @@ with the same rule (the `#Intent;…` fragment is ignored):
 The landing reads its own address by path and query; the serving host is not
 checked there.
 
-A link is first read the way a browser reads a URL (WHATWG URL standard),
+The outer link is first read the way a browser reads a URL (WHATWG URL standard),
 because the landing and the preview only ever see that form: ASCII tab and
 newline are removed, `\` counts as `/` in `http(s)` links, and dot segments
 (`.`, `..`, also written `%2e`) are resolved. The rule then works on the path
-and the query as still percent-encoded text.
+and the query as still percent-encoded text. A link nested in a query value
+is not read that way but literally (R5).
 
 The kind is the first path element, exactly `invite` or `promo` in lower case, because the website serves only these paths. Any other first element, `Invite` or `PROMO` included: not a referral link (`none`, no kind).
 
@@ -71,31 +70,53 @@ encoded slash (`%2F`) therefore always rejects.
 
 ## R4 Query
 
-The raw query is split on `&`; each part at its first `=` into key and value.
-`+` means a space. The key is percent-decoded; a part whose key does not decode
-is ignored, as is every key not named below (keys are compared exactly,
-`Code` is not `code`). The value of a named key is
-percent-decoded strictly; if that fails, the link is `rejected`. Before a value is examined as a link, it is cleaned the way a browser cleans a URL: leading and trailing C0 control characters and spaces are removed, and every ASCII tab and newline is removed. A value examined as a code is not cleaned. An empty value
-is ignored. Every occurrence of a key counts.
+The query is the raw text after the first `?` up to the fragment. It is split
+on `&`, and each part at its first `=` into key and value (a part without `=`
+has an empty value). In key and value `+` means a space. The key is
+percent-decoded; a part whose key does not decode is ignored, as is every key
+not named below (keys are compared exactly, `Code` is not `code`). The value of
+a named key is percent-decoded once, strictly as UTF-8; if that fails, the link
+is `rejected`. An empty value is ignored. Every occurrence of a key counts.
+Values are never trimmed or cleaned in any other way.
+
+A decoded value that starts with `http://`, `https://` or `realunit-wallet:`
+(ASCII letters in any case) is a link value and is read as a nested link (R5).
 
 - Code keys `code`, `app-argument`, `invite`, `promo`. `invite` and `promo` must
   match the kind of the link, else `rejected`. The value must be a code (R1) or
-  a RealUnit link of R2 without the app carriers (evaluated as a nested link,
-  R5); anything else is `rejected`.
-- Wrapper keys `utm_content`, `referrer`, `u`, `q`, `url`, `link`. A value that
-  is a RealUnit link is evaluated as a nested link (R5). A value that starts
-  with any other scheme (`name:`) is ignored. A value that contains `=` is read
-  as a nested query (R5) in which only the code keys count. Any other value (a
-  campaign name) is ignored.
+  a link value; anything else is `rejected`. A nested link that is foreign or
+  carries no code is `rejected` here.
+- Wrapper keys `utm_content`, `referrer`, `u`, `q`, `url`, `link`. A link value
+  is read as a nested link; if it is foreign or carries no code, it is ignored.
+  Any other value that contains `=` is read as a nested query (R5). Any other
+  value (a campaign name, text with another scheme) is ignored.
 
 ## R5 Nesting
 
-Nesting goes one level deep. A nested link must have the same kind as the
-outer link, else `rejected`; a nested link that is `rejected` rejects the
-outer link; a nested link with no code is `rejected` under a code key and
-ignored under a wrapper key. Inside a nested link or nested query, a code key
-whose value is not a code, and a wrapper key whose value is a RealUnit link or
-contains `=`, are `rejected`; other wrapper values are ignored.
+Nesting goes one level deep, and nested text is read literally, not the way a
+browser reads a URL: no characters are removed, `\` is an ordinary character,
+dot segments are not resolved.
+
+A nested link: after `http://` or `https://` comes the host, up to the first
+`/`, `?`, `#` or the end; unless it equals `realunit.app`, `www.realunit.app` or
+`dev.realunit.app` (ASCII letters in any case), the nested link is foreign. After
+`realunit-wallet:` an optional `//` follows. The path then runs up to the first
+`?` or `#`; after one leading `/` is removed, its first element (up to the next
+`/`) must be exactly `invite` or `promo`, else the nested link is foreign. The
+rest of the path follows R3. The query of a nested link is the text between the
+first `?` and the next `#`; anything from `#` on is ignored.
+
+A nested query is the whole wrapper value, split as in R4; a leading `?` is not
+removed, so it becomes part of the first key.
+
+The query of a nested link and a nested query are read with R4, except that
+nothing nests further: a value under a code key must be a code (R1), else
+`rejected`; a value under a wrapper key that is a link value or contains `=` is
+`rejected`, any other wrapper value is ignored.
+
+A nested link, and an `invite` or `promo` key in a nested query, must have the
+same kind as the outer link, else `rejected`. Any `rejected` step inside a
+nested value rejects the outer link.
 
 ## R6 Fragment
 
