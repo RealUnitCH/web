@@ -108,7 +108,13 @@ test.describe('confirm-aktionariat flow', () => {
       });
     });
     await page.goto('/confirm-aktionariat/?email=a%40b.ch&code=C&user=U');
-    await page.locator('#confirm').dblclick();
+    await expect(page.locator('#state-ready')).toBeVisible();
+    // Two clicks in the same task: the second one arrives before the page has
+    // hidden the button, so only the in-flight guard can stop a second request.
+    await page.locator('#confirm').evaluate((button) => {
+      button.click();
+      button.click();
+    });
     await expect(page.locator('#state-confirmed')).toBeVisible();
     await page.waitForTimeout(500);
     expect(confirmCalls).toHaveLength(1);
