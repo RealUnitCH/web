@@ -46,18 +46,20 @@
     return decodeURIComponent(value);
   }
 
-  // R2: the first path element, invite or promo in any letter case.
+  // R2: the first path element, exactly invite or promo in lower case: the
+  // website serves only these paths, so /INVITE/… is no referral link.
   function kindOf(pathname) {
-    var path = String(pathname).replace(/^\//, '');
-    var lower = path.split('/')[0].toLowerCase();
-    return lower === 'invite' || lower === 'promo' ? lower : null;
+    var first = String(pathname).replace(/^\//, '').split('/')[0];
+    return first === 'invite' || first === 'promo' ? first : null;
   }
 
   // R3: the codes of the raw path after the kind; the caller has already
-  // found the kind in the first element.
+  // found the kind in the first element. `//` anywhere after the kind, also a
+  // path of exactly `//`, is rejected.
   function readPath(pathname) {
     var path = String(pathname).replace(/^\//, '');
     var slash = path.indexOf('/');
+    if (slash !== -1 && path.slice(slash).indexOf('//') !== -1) reject();
     var rest = slash === -1 ? '' : path.slice(slash + 1);
     if (rest.charAt(rest.length - 1) === '/') rest = rest.slice(0, -1);
     if (rest === '') return [];
@@ -198,8 +200,9 @@
     var kind = kindOf(path);
     if (!kind) return { kind: null, status: 'none', code: null };
     try {
-      // R0, measured on what the landing sees of the link.
-      if (path.length + query.length > MAX_LINK_LENGTH) reject();
+      // R0: the part from the kind to the end of the query, so the path
+      // without its leading slash, then the query with its `?`.
+      if (path.replace(/^\//, '').length + query.length > MAX_LINK_LENGTH) reject();
       return result(kind, readPath(path).concat(readQuery(query, kind, false)));
     } catch (e) {
       // A rejection, or anything unforeseen: fail closed, never guess a code.

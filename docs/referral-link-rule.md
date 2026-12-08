@@ -17,7 +17,7 @@ A link yields one of three results:
 
 ## R0 Size
 
-A link longer than 2048 characters is `rejected`.
+The part of a link from its kind to the end of its query, without the fragment, may have at most 2048 characters; a longer link is `rejected`. For `https://realunit.app/invite/AB12CD?x=1` that part is `invite/AB12CD?x=1`; in a carrier of the app it is measured on the RealUnit link inside.
 
 ## R1 Code
 
@@ -53,14 +53,14 @@ newline are removed, `\` counts as `/` in `http(s)` links, and dot segments
 (`.`, `..`, also written `%2e`) are resolved. The rule then works on the path
 and the query as still percent-encoded text.
 
-The kind is the first path element, `invite` or `promo`, in any letter case.
-Any other first element: not a referral link (`none`, no kind).
+The kind is the first path element, exactly `invite` or `promo` in lower case, because the website serves only these paths. Any other first element, `Invite` or `PROMO` included: not a referral link (`none`, no kind).
 
 ## R3 Path
 
 After the kind, the raw (still percent-encoded) path is one of: empty, `/`,
 `/SEG` or `/SEG/`, where SEG is non-empty and contains no `/`. Any other shape
-(more segments, `//`) is `rejected`.
+(more segments, `//`) is `rejected`. `//` anywhere after the kind, also a path
+of exactly `//`, is `rejected`.
 
 SEG is percent-decoded exactly once as UTF-8. A malformed escape or invalid
 UTF-8 is `rejected`. A decoded SEG equal to `index.html` (any case) carries no

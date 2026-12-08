@@ -64,6 +64,32 @@ describe('referral link module', () => {
     );
   });
 
+  test('`//` after the kind rejects, also in a nested link', () => {
+    expect(parseLanding('/invite//', '')).toEqual(rejected('invite'));
+    expect(parseLanding('/promo//EVT12/', '')).toEqual(rejected('promo'));
+    expect(
+      parseLanding('/invite', '?u=' + encodeURIComponent('https://realunit.app/invite//')),
+    ).toEqual(rejected('invite'));
+  });
+
+  test('only a lower-case kind is a referral link, also in a nested link', () => {
+    expect(parseLanding('/Invite/AB12CD', '')).toEqual(none(null));
+    expect(parseLanding('/PROMO', '?promo=EVT12')).toEqual(none(null));
+    expect(
+      parseLanding('/invite', '?code=' + encodeURIComponent('https://realunit.app/INVITE/AB12CD')),
+    ).toEqual(rejected('invite'));
+    expect(
+      parseLanding('/invite', '?code=' + encodeURIComponent('realunit-wallet://Invite/AB12CD')),
+    ).toEqual(rejected('invite'));
+  });
+
+  test('the size limit counts from the kind to the end of the query', () => {
+    const query = (n) => '?x=' + 'A'.repeat(n);
+    // 'invite/AB12CD' (13) + '?x=' (3) + n characters
+    expect(parseLanding('/invite/AB12CD', query(2048 - 13 - 3))).toEqual(code('invite', 'AB12CD'));
+    expect(parseLanding('/invite/AB12CD', query(2048 - 13 - 3 + 1))).toEqual(rejected('invite'));
+  });
+
   test('a codeless nested link under a wrapper key is ignored', () => {
     expect(
       parseLanding('/invite', '?u=' + encodeURIComponent('https://realunit.app/invite')),
