@@ -72,7 +72,8 @@
     } catch (e) {
       reject();
     }
-    if (segment.toLowerCase() === 'index.html') return [];
+    // R3: ASCII letters in any case; a dotted or dotless i is no i.
+    if (lowerAscii(segment) === 'index.html') return [];
     var code = foldCode(segment);
     if (!code) reject();
     return [code];

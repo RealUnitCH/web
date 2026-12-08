@@ -55,6 +55,14 @@ newline are removed, `\` counts as `/` in `http(s)` links, and dot segments
 and the query as still percent-encoded text. A link nested in a query value
 is not read that way but literally (R5).
 
+The app receives links from the operating system as text and reads the outer
+link with exactly these steps: leading and trailing C0 control characters and
+spaces are removed, ASCII tab and newline are removed, every character outside
+printable ASCII in the path and the query is percent-encoded as UTF-8 (as a
+browser does, before R0 is measured), `\` counts as `/` in `http(s)` links
+only before the first `?`, and dot segments of the path are resolved. A link
+whose host contains a character outside ASCII is not a RealUnit link.
+
 The kind is the first path element, exactly `invite` or `promo` in lower case, because the website serves only these paths. Any other first element, `Invite` or `PROMO` included: not a referral link (`none`, no kind).
 
 ## R3 Path
@@ -65,7 +73,7 @@ After the kind, the raw (still percent-encoded) path is one of: empty, `/`,
 of exactly `//`, is `rejected`.
 
 SEG is percent-decoded exactly once as UTF-8. A malformed escape or invalid
-UTF-8 is `rejected`. A decoded SEG equal to `index.html` (any case) carries no
+UTF-8 is `rejected`. A decoded SEG equal to `index.html` (ASCII letters in any case) carries no
 code. Otherwise the decoded SEG must be a code (R1), else `rejected`. An
 encoded slash (`%2F`) therefore always rejects.
 
@@ -76,8 +84,9 @@ on `&`, and each part at its first `=` into key and value (a part without `=`
 has an empty value). In key and value `+` means a space. The key is
 percent-decoded; a part whose key does not decode is ignored, as is every key
 not named below (keys are compared exactly, `Code` is not `code`). The value of
-a named key is percent-decoded once, strictly as UTF-8; if that fails, the link
-is `rejected`. An empty value is ignored. Every occurrence of a key counts.
+a named key is percent-decoded once, strictly as UTF-8; decoding keeps every character, a
+leading byte-order mark (U+FEFF) included; if that fails, the link is
+`rejected`. An empty value is ignored. Every occurrence of a key counts.
 Values are never trimmed or cleaned in any other way.
 
 A decoded value that starts with `http://`, `https://` or `realunit-wallet:`

@@ -49,6 +49,10 @@ const BAD_CODES = [
   'AB12CD%2Fx',
   '%41B12CD',
   'index.html',
+  '%EF%BB%BFAB12CD',
+  'İNDEX.html',
+  '%C4%B0NDEX.html',
+  'ıNDEX.HTML',
 ];
 const CODE_KEYS = ['code', 'app-argument', 'invite', 'promo'];
 const WRAPPER_KEYS = ['utm_content', 'referrer', 'u', 'q', 'url', 'link'];
@@ -154,6 +158,12 @@ function nestedLink(next, kind) {
   let link;
   if (chance(next, 0.3)) {
     link = pick(next, WALLET_SCHEMES) + nestedPath(next, kind);
+  } else if (chance(next, 0.25)) {
+    // A literal `\` as the end of the host or as a path separator.
+    const scheme = pick(next, SCHEMES.slice(0, 4));
+    const host = pick(next, HOSTS.slice(0, 5));
+    const path = nestedPath(next, kind).replace(/\//g, '\\');
+    link = scheme + host + pick(next, ['\\', '/']) + path;
   } else {
     const host = pick(next, HOSTS);
     const path = chance(next, 0.12) ? pick(next, ['', '/']) : '/' + nestedPath(next, kind);
@@ -187,10 +197,12 @@ function outerSafe(text) {
 }
 
 // The value placed into the outer query: encoded once, twice, three times,
-// with `+` for spaces, or as it is.
+// with `+` for spaces, once but with every `\` left literal, or as it is. A
+// browser keeps a `\` in the query as it is.
 function encodeValue(next, value) {
   const r = next();
-  if (r < 0.55) return encodeURIComponent(value);
+  if (r < 0.35) return encodeURIComponent(value);
+  if (r < 0.55) return encodeURIComponent(value).replace(/%5C/g, '\\');
   if (r < 0.7) return encodeURIComponent(encodeURIComponent(value));
   if (r < 0.77) return encodeURIComponent(encodeURIComponent(encodeURIComponent(value)));
   if (r < 0.87) return encodeURIComponent(value).replace(/%20/g, '+');
@@ -199,14 +211,14 @@ function encodeValue(next, value) {
 
 function outerLink(next) {
   const kind = pick(next, KINDS);
-  const path = pick(next, [
-    kind,
-    kind,
-    `${kind}/`,
-    `${kind}/AB12CD`,
-    `${kind}/AAA111`,
-    `${kind}/ab12cd`,
-  ]);
+  const path = chance(next, 0.1)
+    ? pick(next, [
+        `${kind}/INDEX.HTML`,
+        `${kind}/%C4%B0NDEX.html`,
+        `${kind}/%C4%B1NDEX.HTML`,
+        `${kind}/%EF%BB%BFAB12CD`,
+      ])
+    : pick(next, [kind, kind, `${kind}/`, `${kind}/AB12CD`, `${kind}/AAA111`, `${kind}/ab12cd`]);
   const parts = [];
   const n = 1 + Math.floor(next() * (chance(next, 0.8) ? 1 : 3));
   for (let i = 0; i < n; i++) {
