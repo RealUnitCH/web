@@ -18,7 +18,17 @@ A link yields one of three results:
 
 ## R0 Size
 
-The part of a link from its kind to the end of its query, without the fragment, may have at most 2048 characters; a longer link is `rejected`. For `https://realunit.app/invite/AB12CD?x=1` that part is `invite/AB12CD?x=1`; in a carrier of the app it is measured on the RealUnit link inside. The same limit applies to a link nested in a query value or in the install referrer, measured literally from its kind to the end of its query.
+The part of a link from its kind to the end of its query, without the fragment,
+may count at most 2048; a longer link is `rejected`. It is counted character by
+character: a valid percent-escape `%XX` counts 3; each of the characters space
+`"` `'` `<` `>` `\` `^` `` ` `` `{` `|` `}` `[` `]` and a `%` that does not start
+a valid escape counts 3; a character outside printable ASCII counts 3 for each
+byte of its UTF-8 encoding; every other character counts 1. So a character
+counts the same whether it arrives escaped or not. For
+`https://realunit.app/invite/AB12CD?x=1` that part is `invite/AB12CD?x=1`; in a
+carrier of the app it is counted on the RealUnit link inside. The same limit
+applies to a link nested in a query value or in the install referrer, counted
+literally from its kind to the end of its query. The same limit applies to a link nested in a query value or in the install referrer, measured literally from its kind to the end of its query.
 
 ## R1 Code
 
@@ -58,8 +68,8 @@ is not read that way but literally (R5).
 The app receives links from the operating system as text and reads the outer
 link with exactly these steps: leading and trailing C0 control characters and
 spaces are removed, ASCII tab and newline are removed, every character outside
-printable ASCII in the path and the query is percent-encoded as UTF-8 (as a
-browser does, before R0 is measured), `\` counts as `/` in `http(s)` links
+ASCII in the path and the query is percent-encoded as UTF-8, `\` counts as `/`
+in `http(s)` links
 only before the first `?`, and dot segments of the path are resolved. A link
 whose host contains a character outside ASCII is not a RealUnit link.
 

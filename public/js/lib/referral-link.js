@@ -25,6 +25,9 @@
   // R4: a link value starts with one of these; ASCII letters in any case.
   var HTTP_PATTERN = /^https?:\/\//i;
   var WALLET_PATTERN = /^realunit-wallet:/i;
+  // R0: printable ASCII characters that count 3 (a `%` only when it starts
+  // no valid escape).
+  var ESCAPED_CHARACTERS = '"\'<>\\^`{|}[]%';
 
   // Thrown inside one evaluation and turned into status 'rejected' at the top.
   var REJECT = { rejected: true };
@@ -144,7 +147,39 @@
     var path = question === -1 ? rest : rest.slice(0, question);
     var query = question === -1 ? '' : rest.slice(question + 1);
     if (!kindOf(path)) return null;
+    // R0: the nested link from its kind to the end of its query, literally.
+    if (linkCount(rest.replace(/^\//, '')) > MAX_LINK_LENGTH) reject();
     return { path: path, query: query };
+  }
+
+  // R0: the canonical count of a link part, the same whether a character
+  // arrives escaped or not. A valid `%XX` counts 3; space, the characters a
+  // URL encoder may escape (" ' < > \ ^ ` { | } [ ]) and a `%` that starts no
+  // valid escape count 3; any other printable ASCII character counts 1; any
+  // other character counts 3 for each byte of its UTF-8 encoding.
+  function linkCount(text) {
+    var count = 0;
+    var i = 0;
+    while (i < text.length) {
+      var c = text.charCodeAt(i);
+      if (c === 0x25 && /^%[0-9A-Fa-f]{2}/.test(text.slice(i, i + 3))) {
+        count += 3;
+        i += 3;
+      } else if (c > 0x20 && c < 0x7f) {
+        count += ESCAPED_CHARACTERS.indexOf(text.charAt(i)) === -1 ? 1 : 3;
+        i += 1;
+      } else if (c < 0x80) {
+        // Space, a C0 control or DEL: one UTF-8 byte.
+        count += 3;
+        i += 1;
+      } else {
+        // A lone surrogate counts as the three bytes of U+FFFD.
+        var point = text.codePointAt(i);
+        count += 3 * (point < 0x800 ? 2 : point < 0x10000 ? 3 : 4);
+        i += point < 0x10000 ? 1 : 2;
+      }
+    }
+    return count;
   }
 
   // R4 for one query, the text after the `?`. `nested` is true inside a
@@ -229,7 +264,7 @@
     try {
       // R0: the part from the kind to the end of the query, so the path
       // without its leading slash, then the query with its `?`.
-      if (path.replace(/^\//, '').length + query.length > MAX_LINK_LENGTH) reject();
+      if (linkCount(path.replace(/^\//, '') + query) > MAX_LINK_LENGTH) reject();
       // R4: the query is the text after the `?`.
       var afterQuestion = query.charAt(0) === '?' ? query.slice(1) : query;
       return result(kind, readPath(path).concat(readQuery(afterQuestion, kind, false)));
@@ -242,6 +277,7 @@
   global.RealUnitReferralLink = {
     VERSION: VERSION,
     MAX_LINK_LENGTH: MAX_LINK_LENGTH,
+    linkCount: linkCount,
     parseLanding: parseLanding,
     foldCode: foldCode,
   };

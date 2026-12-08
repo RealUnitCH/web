@@ -163,6 +163,42 @@ describe('referral link module', () => {
     expect(parseLanding('/invite/AB12CD', query(2048 - 13 - 3 + 1))).toEqual(rejected('invite'));
   });
 
+  test('the size count is the same whether a character arrives escaped or not', () => {
+    const { linkCount } = globalThis.RealUnitReferralLink;
+    expect(linkCount('invite/AB12CD?x=1')).toBe(17);
+    expect(linkCount('%27')).toBe(3);
+    expect(linkCount("'")).toBe(3);
+    expect(linkCount('|')).toBe(linkCount('%7C'));
+    for (const c of [' ', '"', '<', '>', '\\', '^', '`', '{', '}', '[', ']']) {
+      expect(linkCount(c)).toBe(3);
+    }
+    // A `%` that starts no valid escape counts 3, the rest of its text as usual.
+    expect(linkCount('%4')).toBe(4);
+    expect(linkCount('%zz')).toBe(5);
+    expect(linkCount('%')).toBe(3);
+    // C0 controls and DEL are one UTF-8 byte each.
+    expect(linkCount('\u0001\u007f')).toBe(6);
+    // Outside ASCII: 3 for each UTF-8 byte; a lone surrogate counts as U+FFFD.
+    expect(linkCount('é')).toBe(linkCount('%C3%A9'));
+    expect(linkCount('€')).toBe(9);
+    expect(linkCount('😀')).toBe(12);
+    expect(linkCount('\ud800A')).toBe(10);
+  });
+
+  test('a nested link counts on its own text from its kind', () => {
+    const nested = (tail) =>
+      '?u=' + encodeURIComponent('https://realunit.app/invite/AB12CD?x=') + tail;
+    // 'invite/AB12CD?x=' (16) + 'A' + 677 spaces (3 each) = 2048; one more 'A' is 2049.
+    expect(parseLanding('/invite', nested('A' + '+'.repeat(677)))).toEqual(
+      code('invite', 'AB12CD'),
+    );
+    expect(parseLanding('/invite', nested('AA' + '+'.repeat(677)))).toEqual(rejected('invite'));
+    // The fragment is not counted.
+    expect(
+      parseLanding('/invite', nested('A' + '+'.repeat(677) + encodeURIComponent('#xyz'))),
+    ).toEqual(code('invite', 'AB12CD'));
+  });
+
   test('a codeless nested link under a wrapper key is ignored', () => {
     expect(
       parseLanding('/invite', '?u=' + encodeURIComponent('https://realunit.app/invite')),

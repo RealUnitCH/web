@@ -231,22 +231,85 @@ function outerLink(next) {
   return `https://realunit.app/${path}?${parts.join('&')}${fragment}`;
 }
 
+// R0 boundaries: `filler` repeated, padded with `A` (count 1) so the counted
+// part reaches `target` exactly. `prefix` and `unit` are the counts of the
+// text before the filler and of one filler, worked out by hand from the rule.
+function fillTo(target, prefix, filler, unit) {
+  const n = Math.floor((target - prefix) / unit);
+  return 'A'.repeat(target - prefix - n * unit) + filler.repeat(n);
+}
+
+// Links whose count is 2047, 2048 or 2049: the outer link with characters a
+// browser leaves (`|`, `\`, `^`, `[`, `{`) or has escaped (`'`, non-ASCII),
+// and a nested link whose `+` (1 outside) is a space (3 inside), under a
+// wrapper and a code key, in both schemes and after one character that
+// counts differently from a letter.
+function sizeBoundaryLinks() {
+  const outerFillers = [
+    ['%27', 3],
+    ['|', 3],
+    ['%7C', 3],
+    ['\\', 3],
+    ['^', 3],
+    ['[', 3],
+    ['{', 3],
+    ['%C3%A9', 6],
+    ['%E2%82%AC', 9],
+  ];
+  const links = [];
+  for (const target of [2047, 2048, 2049]) {
+    for (const kind of KINDS) {
+      // `${kind}/AB12CD?x=`: the kind, 10 characters, then the filler.
+      const prefix = kind.length + 10;
+      for (const [filler, unit] of outerFillers) {
+        links.push(`https://realunit.app/${kind}/AB12CD?x=${fillTo(target, prefix, filler, unit)}`);
+      }
+      for (const [key, start] of [
+        ['u', 'https://realunit.app/'],
+        ['code', 'https://www.realunit.app/'],
+        ['link', 'realunit-wallet:'],
+      ]) {
+        const nested = encodeURIComponent(`${start}${kind}/AB12CD?x=`);
+        links.push(
+          `https://realunit.app/${kind}?${key}=${nested}${fillTo(target, prefix, '+', 3)}`,
+        );
+      }
+      // One character before the spaces whose count inside differs from a
+      // plain letter: é (6), € (9), `%zz` (3 + 1 + 1), `%27` (a valid escape,
+      // 3) and `|` (3), each written as the outer link carries it.
+      for (const [lead, count] of [
+        ['%C3%A9', 6],
+        ['%E2%82%AC', 9],
+        ['%25zz', 5],
+        ['%2527', 3],
+        ['%7C', 3],
+      ]) {
+        const nested = encodeURIComponent(`https://realunit.app/${kind}/AB12CD?x=`);
+        const tail = lead + fillTo(target, prefix + count, '+', 3);
+        links.push(`https://realunit.app/${kind}?u=${nested}${tail}`);
+      }
+    }
+  }
+  return links;
+}
+
 export function generateCorpus() {
   const next = random(SEED);
   const seen = new Set();
   const cases = [];
   const { parseLanding } = globalThis.RealUnitReferralLink;
-  while (cases.length < TARGET) {
-    const input = outerLink(next);
-    if (seen.has(input)) continue;
+  const add = (input) => {
+    if (seen.has(input)) return;
     seen.add(input);
     const url = new URL(input);
     const raw = input.split('#')[0];
     // Keep only links a browser leaves as they are (see the header).
-    if (url.origin + url.pathname + url.search !== raw) continue;
+    if (url.origin + url.pathname + url.search !== raw) return;
     const r = parseLanding(url.pathname, url.search);
     cases.push({ input, kind: r.kind, status: r.status, code: r.code });
-  }
+  };
+  while (cases.length < TARGET) add(outerLink(next));
+  sizeBoundaryLinks().forEach(add);
   return { version: 1, generator: GENERATOR, cases };
 }
 
