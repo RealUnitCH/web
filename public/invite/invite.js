@@ -694,10 +694,10 @@
   }
 
   // Local preview only (?mock=1|invalid|spent|unavailable|loading|fallback).
-  // Never honored on realunit.app / dev.realunit.app, so a shared prod link
-  // cannot spoof state.
+  // Honoured on the local dev hosts alone, never on a production name, a Pages
+  // alias or a preview deploy, so a shared link cannot spoof state.
   var mock = params.get('mock');
-  if (mock && !core.isRealUnitHost(window.location.hostname)) {
+  if (mock && core.isLocalPreviewHost(window.location.hostname)) {
     if (mock === 'invalid') {
       render({ state: 'invalid' });
     } else if (mock === 'spent') {

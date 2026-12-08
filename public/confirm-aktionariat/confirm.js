@@ -69,10 +69,11 @@
     show('loading');
 
     // Mock hook for LOCAL preview only (?mock=confirmed|invalid|no-registration|unavailable).
-    // Never honored on the real realunit.app / dev.realunit.app hosts, so a
-    // shared prod link cannot render a spoofed confirmation screen.
+    // Honoured on the local dev hosts alone, never on a production name, a
+    // Pages alias or a preview deploy, so a shared link cannot render a
+    // spoofed confirmation screen.
     var mock = params.get('mock');
-    if (mock && !core.isRealUnitHost(host)) {
+    if (mock && core.isLocalPreviewHost(host)) {
       setTimeout(function () {
         render(mock);
       }, 400);

@@ -79,13 +79,28 @@
     return options.defaultLang;
   }
 
-  function isRealUnitHost(host) {
-    return REALUNIT_HOSTS.indexOf(host) !== -1;
+  // The hosts the local dev server and the Playwright suites run on.
+  var LOCAL_PREVIEW_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+  // A fully qualified name may end in a dot: realunit.app. is realunit.app.
+  function foldHost(host) {
+    return String(host || '')
+      .toLowerCase()
+      .replace(/\.$/, '');
   }
 
-  // Local preview only. A shared realunit.app link cannot force a fixture.
+  function isRealUnitHost(host) {
+    return REALUNIT_HOSTS.indexOf(foldHost(host)) !== -1;
+  }
+
+  function isLocalPreviewHost(host) {
+    return LOCAL_PREVIEW_HOSTS.indexOf(foldHost(host)) !== -1;
+  }
+
+  // Local preview only. A shared link — on a production name, a Pages alias or
+  // a preview deploy — cannot force a fixture.
   function previewMock(host, value) {
-    if (isRealUnitHost(host)) return null;
+    if (!isLocalPreviewHost(host)) return null;
     if (
       value === 'loading' ||
       value === 'error' ||
@@ -177,6 +192,7 @@
     resolveLang: resolveLang,
     mapControlLocale: mapControlLocale,
     isRealUnitHost: isRealUnitHost,
+    isLocalPreviewHost: isLocalPreviewHost,
     previewMock: previewMock,
     keepPlace: keepPlace,
     keepPlaces: keepPlaces,

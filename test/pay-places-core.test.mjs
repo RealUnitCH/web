@@ -108,6 +108,26 @@ describe('previewMock', () => {
     }
   });
 
+  test('refuses every mock on a Pages alias, a preview alias and a trailing-dot host', () => {
+    for (const host of [
+      'realunit-web.pages.dev',
+      'abc123.realunit-web.pages.dev',
+      'realunit.app.',
+      'www.realunit.app.',
+      'localhost.example',
+      undefined,
+    ]) {
+      expect([host, previewMock(host, 'places')]).toEqual([host, null]);
+    }
+    expect(isRealUnitHost('realunit.app.')).toBe(true);
+  });
+
+  test('accepts the mocks only on the local dev hosts', () => {
+    for (const host of ['localhost', '127.0.0.1', '[::1]']) {
+      expect([host, previewMock(host, 'place')]).toEqual([host, 'place']);
+    }
+  });
+
   test('rejects an unknown or empty mock', () => {
     expect(previewMock('localhost', 'nope')).toBeNull();
     expect(previewMock('localhost', '')).toBeNull();

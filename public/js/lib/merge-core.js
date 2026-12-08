@@ -193,22 +193,38 @@
     return options.defaultLang;
   }
 
-  function isRealUnitHost(host) {
-    return REALUNIT_HOSTS.indexOf(host) !== -1;
+  // The hosts the local dev server and the Playwright suites run on. Only here
+  // are the preview switches (?mock=, ?api=) honoured; every other host — a
+  // production name, a Pages alias, a preview deploy — ignores them.
+  var LOCAL_PREVIEW_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+  // A fully qualified name may end in a dot: realunit.app. is realunit.app.
+  function foldHost(host) {
+    return String(host || '')
+      .toLowerCase()
+      .replace(/\.$/, '');
   }
 
-  // Resolve the DFX API base for a host. Production hosts are fixed; on a local
-  // preview / unknown host an explicit ?api= override wins, else DEV. There is no
-  // silent production default — an unknown host is deliberately pointed at DEV.
+  function isRealUnitHost(host) {
+    return REALUNIT_HOSTS.indexOf(foldHost(host)) !== -1;
+  }
+
+  function isLocalPreviewHost(host) {
+    return LOCAL_PREVIEW_HOSTS.indexOf(foldHost(host)) !== -1;
+  }
+
+  // Resolve the DFX API base for a host. Production hosts are fixed; a local
+  // preview host may name another base with ?api=; every other host gets DEV.
+  // There is no silent production default — an unknown host is pointed at DEV.
   function apiBase(options) {
-    var host = options.host;
+    var host = foldHost(options.host);
     if (host === 'realunit.app' || host === 'www.realunit.app') {
       return 'https://api.dfx.swiss';
     }
     if (host === 'dev.realunit.app') {
       return 'https://dev.api.dfx.swiss';
     }
-    if (options.paramApi) {
+    if (options.paramApi && isLocalPreviewHost(host)) {
       return options.paramApi;
     }
     return 'https://dev.api.dfx.swiss';
@@ -357,6 +373,7 @@
     I18N: I18N,
     resolveLang: resolveLang,
     isRealUnitHost: isRealUnitHost,
+    isLocalPreviewHost: isLocalPreviewHost,
     apiBase: apiBase,
     hasOtp: hasOtp,
     buildPreviewUrl: buildPreviewUrl,

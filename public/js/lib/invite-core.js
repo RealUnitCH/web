@@ -178,14 +178,30 @@
     return options.defaultLang;
   }
 
+  // The hosts the local dev server and the Playwright suites run on. Only here
+  // are the preview switches (?mock=, ?api=) honoured; every other host — a
+  // production name, a Pages alias, a preview deploy — ignores them.
+  var LOCAL_PREVIEW_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+  // A fully qualified name may end in a dot: realunit.app. is realunit.app.
+  function foldHost(host) {
+    return String(host || '')
+      .toLowerCase()
+      .replace(/\.$/, '');
+  }
+
   function isRealUnitHost(host) {
-    return REALUNIT_HOSTS.indexOf(host) !== -1;
+    return REALUNIT_HOSTS.indexOf(foldHost(host)) !== -1;
+  }
+
+  function isLocalPreviewHost(host) {
+    return LOCAL_PREVIEW_HOSTS.indexOf(foldHost(host)) !== -1;
   }
 
   // Share / og:url / copy-link host. www is folded onto the apex so a copied
   // desktop link matches the Universal Link host in AASA.
   function canonicalOrigin(host) {
-    if (host === 'dev.realunit.app') return 'https://dev.realunit.app';
+    if (foldHost(host) === 'dev.realunit.app') return 'https://dev.realunit.app';
     if (isRealUnitHost(host)) return 'https://realunit.app';
     return null;
   }
@@ -197,11 +213,13 @@
     return origin ? origin + '/' : '/';
   }
 
+  // Production hosts are fixed; a local preview host may name another base with
+  // ?api=; every other host gets DEV.
   function apiBase(options) {
-    var host = options.host;
+    var host = foldHost(options.host);
     if (host === 'realunit.app' || host === 'www.realunit.app') return 'https://api.dfx.swiss';
     if (host === 'dev.realunit.app') return 'https://dev.api.dfx.swiss';
-    if (options.paramApi) return options.paramApi;
+    if (options.paramApi && isLocalPreviewHost(host)) return options.paramApi;
     return 'https://dev.api.dfx.swiss';
   }
 
@@ -818,6 +836,7 @@
     COPY_TIMEOUT_MS: COPY_TIMEOUT_MS,
     resolveLang: resolveLang,
     isRealUnitHost: isRealUnitHost,
+    isLocalPreviewHost: isLocalPreviewHost,
     canonicalOrigin: canonicalOrigin,
     homeUrl: homeUrl,
     apiBase: apiBase,
