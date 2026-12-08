@@ -448,6 +448,15 @@
       "code": "EVT12"
     },
     {
+      "id": "query-nested-no-slashes",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite?code=https%3Arealunit.app%2Finvite%2FAB12CD",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
       "id": "query-foreign-wrapper-ignored",
       "type": "link",
       "web": true,

@@ -14,7 +14,7 @@ import {
 // The shared cases of docs/referral-link-rule.md. The app keeps a byte-identical
 // copy; the hash pins this copy so it cannot drift from the app's silently.
 const VECTORS_PATH = resolve('test/referral-link-vectors.json');
-const VECTORS_SHA256 = '1d14aa8353adc29887ba85afa1bd13c9d4c3247f6a176b6fc477aca275f49644';
+const VECTORS_SHA256 = '90341050b0e240e9be2025502a15286e2092f3b80b322362dc2802307e579a22';
 const raw = readFileSync(VECTORS_PATH);
 const vectors = JSON.parse(raw.toString('utf8'));
 const webLinks = vectors.cases.filter((c) => c.type === 'link' && c.web === true);
