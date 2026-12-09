@@ -64,7 +64,8 @@ because the landing and the preview only ever see that form: ASCII tab and
 newline are removed, `\` counts as `/` in `http(s)` links, and dot segments
 (`.`, `..`, also written `%2e`) are resolved. Then, in the path and the query
 of the outer link, every percent-escape of an unreserved character (an ASCII
-letter or digit, `-`, `.`, `_`, `~`) is replaced by that character, so
+letter or digit, `-`, `.`, `_`, `~`) is replaced by that character, in one
+pass from left to right that does not look at its own result again, so
 `/%69nvite/AB%31CD` reads as `/invite/AB1CD`; the app receives links only in
 this form. The rule then works on the path and the query as still
 percent-encoded text, and R0 counts this form. A link nested in a query value
@@ -123,7 +124,9 @@ A decoded value that starts with `http://`, `https://` or `realunit-wallet:`
 
 Nesting goes one level deep, and nested text is read literally, not the way a
 browser reads a URL: no characters are removed, `\` is an ordinary character,
-dot segments are not resolved.
+dot segments are not resolved. None of the steps R2 applies to the outer link
+applies to a nested link: escapes stay as they are, a kind must be written in
+lower case, and a host with any port is foreign.
 
 A nested link: after `http://` or `https://` comes the host, up to the first
 `/`, `?`, `#` or the end; unless it equals `realunit.app`, `www.realunit.app` or
