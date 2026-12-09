@@ -106,6 +106,17 @@
     return out;
   }
 
+  // R2: after the browser reading, every percent-escape of an unreserved
+  // character (ASCII letter or digit, `-`, `.`, `_`, `~`) in the outer path
+  // and query is replaced by that character, once, left to right; every other
+  // escape stays. `/%69nvite/AB%31CD` reads as `/invite/AB1CD`.
+  function decodeUnreserved(text) {
+    return String(text).replace(/%([0-9A-Fa-f]{2})/g, function (escape, hex) {
+      var character = String.fromCharCode(parseInt(hex, 16));
+      return /[A-Za-z0-9._~-]/.test(character) ? character : escape;
+    });
+  }
+
   // R4: a decoded value that starts with http://, https:// or
   // realunit-wallet: (ASCII letters in any case) is a link value. Nothing is
   // trimmed or removed first.
@@ -254,11 +265,12 @@
    * The landing's own address: the path and query of the URL it was opened
    * with, as the browser (location.pathname / location.search) or the edge
    * (URL.pathname / URL.search) already read them. The host is not checked
-   * and the fragment is never read (R6).
+   * and the fragment is never read (R6). Escapes of unreserved characters are
+   * decoded before anything else, so R0 counts that form (R2).
    */
   function parseLanding(pathname, search) {
-    var path = typeof pathname === 'string' ? pathname : '';
-    var query = typeof search === 'string' ? search : '';
+    var path = decodeUnreserved(typeof pathname === 'string' ? pathname : '');
+    var query = decodeUnreserved(typeof search === 'string' ? search : '');
     var kind = kindOf(path);
     if (!kind) return { kind: null, status: 'none', code: null };
     try {
@@ -278,6 +290,7 @@
     VERSION: VERSION,
     MAX_LINK_LENGTH: MAX_LINK_LENGTH,
     linkCount: linkCount,
+    decodeUnreserved: decodeUnreserved,
     parseLanding: parseLanding,
     foldCode: foldCode,
   };

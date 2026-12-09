@@ -199,6 +199,30 @@ describe('referral link module', () => {
     ).toEqual(code('invite', 'AB12CD'));
   });
 
+  test('escapes of unreserved characters in the outer link are decoded first, once', () => {
+    const { decodeUnreserved } = globalThis.RealUnitReferralLink;
+    expect(decodeUnreserved('/%69nvite/AB%31CD')).toBe('/invite/AB1CD');
+    expect(decodeUnreserved('%2D%2e%5F%7e%7A%5A%30')).toBe('-._~zZ0');
+    // Reserved and other characters keep their escape; nothing decodes twice.
+    expect(decodeUnreserved('%2F%3F%26%3D%25%20%C3%A9%7C')).toBe('%2F%3F%26%3D%25%20%C3%A9%7C');
+    expect(decodeUnreserved('%2541%%41%4')).toBe('%2541%A%4');
+    // The kind, the key and a nested escape seen through the outer reading.
+    expect(parseLanding('/%70romo/EVT%31%32', '')).toEqual(code('promo', 'EVT12'));
+    expect(parseLanding('/invite', '?%69nvite=AB12CD')).toEqual(code('invite', 'AB12CD'));
+    // %2F is not unreserved: it stays an encoded slash and rejects.
+    expect(parseLanding('/invite/AB%2FCD', '')).toEqual(rejected('invite'));
+    // One pass: an escape built from escapes stays an escape.
+    expect(parseLanding('/%%36%39nvite/AB12CD', '')).toEqual(none(null));
+    expect(parseLanding('/invite/AB12CD', '?x=' + '%%34%31'.repeat(677) + 'A')).toEqual(
+      code('invite', 'AB12CD'),
+    );
+    expect(parseLanding('/invite/AB12CD', '?x=' + '%%34%31'.repeat(677) + 'AA')).toEqual(
+      rejected('invite'),
+    );
+    // %2E is decoded but not resolved as a dot segment any more.
+    expect(parseLanding('/invite/%2E%2E', '')).toEqual(rejected('invite'));
+  });
+
   test('a codeless nested link under a wrapper key is ignored', () => {
     expect(
       parseLanding('/invite', '?u=' + encodeURIComponent('https://realunit.app/invite')),

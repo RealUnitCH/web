@@ -63,8 +63,17 @@ export function isLandingShell(html) {
  */
 const ASSET_SUFFIX = /\.(js|css|map|png|svg|json|jpg|jpeg|webp|ico|txt|xml)$/i;
 
+/**
+ * The request path as the referral link rule reads it: escapes of unreserved
+ * characters decoded (docs/referral-link-rule.md, R2), so `/%69nvite/AB12CD`
+ * is the invite landing here exactly as it is for the page.
+ */
+export function landingPath(pathname) {
+  return globalThis.RealUnitReferralLink.decodeUnreserved(String(pathname || ''));
+}
+
 export function shouldRewriteItunesBanner(pathname) {
-  const path = String(pathname || '');
+  const path = landingPath(pathname);
   if (ASSET_SUFFIX.test(path)) {
     return false;
   }

@@ -209,9 +209,25 @@ function encodeValue(next, value) {
   return outerSafe(value);
 }
 
+// Writes some unreserved characters (ASCII letters and digits, - . _ ~) as
+// percent-escapes, in either case of hex digit, also the digits of an escape
+// already there: the rule decodes such escapes once, before anything else.
+function escapeUnreserved(next, text, share) {
+  let out = '';
+  for (const c of text) {
+    if (/[A-Za-z0-9._~-]/.test(c) && chance(next, share)) {
+      const hex = c.charCodeAt(0).toString(16).toUpperCase();
+      out += '%' + (chance(next, 0.5) ? hex : hex.toLowerCase());
+    } else {
+      out += c;
+    }
+  }
+  return out;
+}
+
 function outerLink(next) {
   const kind = pick(next, KINDS);
-  const path = chance(next, 0.1)
+  const plainPath = chance(next, 0.1)
     ? pick(next, [
         `${kind}/INDEX.HTML`,
         `${kind}/%C4%B0NDEX.html`,
@@ -228,7 +244,12 @@ function outerLink(next) {
     parts.push(`${key}=${encodeValue(next, anyValue(next, kind))}`);
   }
   const fragment = chance(next, 0.05) ? '#' + pick(next, ['BBB222', '?code=BBB222']) : '';
-  return `https://realunit.app/${path}?${parts.join('&')}${fragment}`;
+  // A share of the links writes some unreserved characters of the path and
+  // the query as escapes.
+  const path = chance(next, 0.2) ? escapeUnreserved(next, plainPath, 0.2) : plainPath;
+  const plainQuery = parts.join('&');
+  const query = chance(next, 0.2) ? escapeUnreserved(next, plainQuery, 0.1) : plainQuery;
+  return `https://realunit.app/${path}?${query}${fragment}`;
 }
 
 // R0 boundaries: `filler` repeated, padded with `A` (count 1) so the counted
@@ -241,6 +262,7 @@ function fillTo(target, prefix, filler, unit) {
 
 // Links whose count is 2047, 2048 or 2049: the outer link with characters a
 // browser leaves (`|`, `\`, `^`, `[`, `{`) or has escaped (`'`, non-ASCII),
+// with escapes of unreserved characters (counted after they are decoded),
 // and a nested link whose `+` (1 outside) is a space (3 inside), under a
 // wrapper and a code key, in both schemes and after one character that
 // counts differently from a letter.
@@ -255,6 +277,13 @@ function sizeBoundaryLinks() {
     ['{', 3],
     ['%C3%A9', 6],
     ['%E2%82%AC', 9],
+    // Escapes of unreserved characters count as the character after it.
+    ['%41', 1],
+    ['%7e', 1],
+    ['%41%27', 4],
+    ['%5F|', 4],
+    // Decoded once to `%41`, an escape that stays: 3.
+    ['%%34%31', 3],
   ];
   const links = [];
   for (const target of [2047, 2048, 2049]) {
@@ -264,6 +293,11 @@ function sizeBoundaryLinks() {
       for (const [filler, unit] of outerFillers) {
         links.push(`https://realunit.app/${kind}/AB12CD?x=${fillTo(target, prefix, filler, unit)}`);
       }
+      // The kind, a code letter and the key written as escapes: same count.
+      const escapedKind = '%' + kind.charCodeAt(0).toString(16) + kind.slice(1);
+      links.push(
+        `https://realunit.app/${escapedKind}/%41B12CD?%78=${fillTo(target, prefix, '%27', 3)}`,
+      );
       for (const [key, start] of [
         ['u', 'https://realunit.app/'],
         ['code', 'https://www.realunit.app/'],

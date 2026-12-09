@@ -13,6 +13,7 @@
 import {
   injectLandingFromRequestUrl,
   isLandingShell,
+  landingPath,
   shouldRewriteItunesBanner,
 } from './lib/itunes-banner.js';
 
@@ -89,7 +90,9 @@ export async function onRequest(context) {
     // wrong page, but it is not one this pass invented.
     return platform;
   }
-  const shellPath = url.pathname.startsWith('/promo') ? LANDING_SHELL.promo : LANDING_SHELL.invite;
+  const shellPath = landingPath(url.pathname).startsWith('/promo')
+    ? LANDING_SHELL.promo
+    : LANDING_SHELL.invite;
   // Always a GET, whatever the client sent: the body is what tells the landing
   // shell from any other file under that name, and a HEAD would come back
   // without one. Asked in a try, because a binding that rejects would
