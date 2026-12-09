@@ -1335,7 +1335,7 @@
     {
       "id": "app-https-bad-query",
       "type": "link",
-      "web": false,
+      "web": true,
       "input": "https://realunit.app/promo?code=%FF",
       "kind": "promo",
       "status": "rejected",
@@ -1434,7 +1434,7 @@
     {
       "id": "app-default-port",
       "type": "link",
-      "web": false,
+      "web": true,
       "input": "https://realunit.app:443/invite/AB12CD",
       "kind": "invite",
       "status": "code",
@@ -1459,7 +1459,7 @@
       "code": "EVT12"
     },
     {
-      "id": "app-scheme-backslash",
+      "id": "app-scheme-opaque-backslash",
       "type": "link",
       "web": false,
       "input": "realunit-wallet:promo\\XY99ZZ",
