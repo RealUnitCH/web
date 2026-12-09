@@ -81,12 +81,17 @@ The app receives links from the operating system as text and reads the outer
 link with exactly these steps: leading and trailing C0 control characters and
 spaces are removed, ASCII tab and newline are removed, every character outside
 ASCII in the path and the query is percent-encoded as UTF-8, `\` counts as `/`
-in `http(s)` links
-only before the first `?`, dot segments of the path are resolved, escapes of
+before the first `?` (in `http(s)` links and in the app-only forms alike), dot
+segments of the path are resolved (also in the opaque form
+`realunit-wallet:<kind>/…`), an empty userinfo (an `@` with nothing before it at
+the start of the authority) is dropped, an empty port (a `:` with nothing after
+it at the end of the authority) is dropped, escapes of
 unreserved characters are replaced as above, and the scheme and the host are
 compared in lower case. In `realunit-wallet://` and `intent://<kind>` links the
 kind stands where a host would stand; there it is compared in lower case too.
 A link whose host contains a character outside ASCII is not a RealUnit link.
+These steps are exactly what the app's link parser (Dart's `Uri`) does to a link
+before the app sees it, so the raw text and the parsed link read the same.
 
 The kind is the first path element, exactly `invite` or `promo` in lower case, because the website serves only these paths. Any other first element, `Invite` or `PROMO` included: not a referral link (`none`, no kind).
 

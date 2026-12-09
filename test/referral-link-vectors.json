@@ -1422,6 +1422,51 @@
       "status": "code",
       "code": "EVT12"
     },
+    {
+      "id": "app-scheme-backslash",
+      "type": "link",
+      "web": false,
+      "input": "realunit-wallet:promo\\XY99ZZ",
+      "kind": "promo",
+      "status": "code",
+      "code": "XY99ZZ"
+    },
+    {
+      "id": "app-scheme-opaque-dot-segment",
+      "type": "link",
+      "web": false,
+      "input": "realunit-wallet:invite/./AB12CD",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "id": "app-ios-dot-segment",
+      "type": "link",
+      "web": false,
+      "input": "ios-app://6759720010/invite/./AB12CD",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "id": "app-intent-empty-userinfo",
+      "type": "link",
+      "web": false,
+      "input": "intent://@promo/XY99ZZ#Intent;scheme=realunit-wallet;end",
+      "kind": "promo",
+      "status": "code",
+      "code": "XY99ZZ"
+    },
+    {
+      "id": "app-intent-empty-port",
+      "type": "link",
+      "web": false,
+      "input": "intent://promo:/XY99ZZ#Intent;scheme=realunit-wallet;end",
+      "kind": "promo",
+      "status": "code",
+      "code": "XY99ZZ"
+    },
 
     {
       "id": "referrer-invite",
