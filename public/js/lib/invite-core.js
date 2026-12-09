@@ -1,6 +1,7 @@
 /**
  * Pure helpers for /invite/:code and /promo/:code landing pages.
- * No DOM or network. 100% unit-tested.
+ * No DOM or network. 100% unit-tested. Reads links only through
+ * js/lib/referral-link.js, which the page loads before this file.
  */
 (function (global) {
   'use strict';
@@ -52,7 +53,7 @@
       'unavailable.cta': 'Erneut versuchen',
       'unavailable.home': 'Zur Startseite',
       'legal.note':
-        'Dieser Inhalt dient Werbezwecken. Die genehmigten Prospekte und weitere Unterlagen zur RealUnit Schweiz AG sind abrufbar unter: https://realunit.ch/ueber-uns/downloads/ (Schweiz) | https://realunit.de/ueber-uns/downloads/ (Deutschland/EU). Vergangene Wertentwicklung ist kein verlässlicher Indikator für zukünftige Ergebnisse.',
+        'Dieser Inhalt ist Werbung. Die genehmigten Prospekte zur RealUnit Schweiz AG sind abrufbar unter: https://realunit.ch/ueber-uns/downloads/ (Schweiz) | https://realunit.de/ueber-uns/downloads/ (Deutschland/EU). Ihre Genehmigung ist keine Befürwortung der Wertpapiere. Anlegern wird empfohlen, vor einer Anlageentscheidung den Prospekt zu lesen, um Risiken und Chancen zu verstehen. Frühere Wertentwicklung ist kein zuverlässiger Indikator für die künftige Wertentwicklung.',
     },
     en: {
       'doc.title.invite': 'RealUnit — Invitation',
@@ -93,7 +94,7 @@
       'unavailable.cta': 'Try again',
       'unavailable.home': 'Back to homepage',
       'legal.note':
-        'This content is for advertising purposes. The approved prospectuses and further documents on RealUnit Schweiz AG are available at: https://realunit.ch/ueber-uns/downloads/ (Switzerland) | https://realunit.de/ueber-uns/downloads/ (Germany/EU). Past performance is not a reliable indicator of future results.',
+        'This is an advertisement. The approved prospectuses of RealUnit Schweiz AG are available at: https://realunit.ch/downloads/ (Switzerland) | https://realunit.de/downloads/ (Germany/EU). Their approval is not an endorsement of the securities. Investors are recommended to read the prospectus before making an investment decision in order to understand the risks and rewards. Past performance is not a reliable indicator of future performance.',
     },
   };
 
@@ -177,14 +178,30 @@
     return options.defaultLang;
   }
 
+  // The hosts the local dev server and the Playwright suites run on. Only here
+  // are the preview switches (?mock=, ?api=) honoured; every other host — a
+  // production name, a Pages alias, a preview deploy — ignores them.
+  var LOCAL_PREVIEW_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+  // A fully qualified name may end in a dot: realunit.app. is realunit.app.
+  function foldHost(host) {
+    return String(host || '')
+      .toLowerCase()
+      .replace(/\.$/, '');
+  }
+
   function isRealUnitHost(host) {
-    return REALUNIT_HOSTS.indexOf(host) !== -1;
+    return REALUNIT_HOSTS.indexOf(foldHost(host)) !== -1;
+  }
+
+  function isLocalPreviewHost(host) {
+    return LOCAL_PREVIEW_HOSTS.indexOf(foldHost(host)) !== -1;
   }
 
   // Share / og:url / copy-link host. www is folded onto the apex so a copied
   // desktop link matches the Universal Link host in AASA.
   function canonicalOrigin(host) {
-    if (host === 'dev.realunit.app') return 'https://dev.realunit.app';
+    if (foldHost(host) === 'dev.realunit.app') return 'https://dev.realunit.app';
     if (isRealUnitHost(host)) return 'https://realunit.app';
     return null;
   }
@@ -196,709 +213,26 @@
     return origin ? origin + '/' : '/';
   }
 
+  // Production hosts are fixed; a local preview host may name another base with
+  // ?api=; every other host gets DEV.
   function apiBase(options) {
-    var host = options.host;
+    var host = foldHost(options.host);
     if (host === 'realunit.app' || host === 'www.realunit.app') return 'https://api.dfx.swiss';
     if (host === 'dev.realunit.app') return 'https://dev.api.dfx.swiss';
-    if (options.paramApi) return options.paramApi;
+    if (options.paramApi && isLocalPreviewHost(host)) return options.paramApi;
     return 'https://dev.api.dfx.swiss';
   }
 
-  var INVISIBLE_CODE_CHARS = /[\u00AD\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g;
-
-  function stripInvisibleCodeChars(value) {
-    return String(value).replace(INVISIBLE_CODE_CHARS, '');
-  }
-
-  function unescapeHtmlNumericEntity(code, raw) {
-    if (code === 9) return '\t';
-    if (code === 10) return '\n';
-    if (code === 13) return '\r';
-    if (code === 160) return ' ';
-    if (code < 32 || code > 126) return raw;
-    return String.fromCharCode(code);
-  }
-
-  function unescapeJsonUrlEscapes(value) {
-    var text = String(value);
-    if (text.indexOf('\\') === -1) return text;
-    text = text.replace(/\\u([0-9A-Fa-f]{4})/g, function (m, hex) {
-      var code = parseInt(hex, 16);
-      if (!isFinite(code)) return m;
-      if (code === 9) return '\t';
-      if (code === 10) return '\n';
-      if (code === 13) return '\r';
-      if (code === 160) return ' ';
-      if (code < 32 || code > 126) return m;
-      return String.fromCharCode(code);
-    });
-    return text.replace(/\\\//g, '/');
-  }
-
-  function unescapeFullwidthUrlChars(value) {
-    return String(value)
-      .replace(/[\u3000\uFF01-\uFF5E]/g, function (ch) {
-        if (ch === '\u3000') return ' ';
-        return String.fromCharCode(ch.charCodeAt(0) - 0xfee0);
-      })
-      .replace(/\u2044/g, '/')
-      .replace(/\u2215/g, '/')
-      .replace(/\u2236/g, ':')
-      .replace(/\u3002/g, '.')
-      .replace(/\uFF61/g, '.')
-      .replace(/\u2024/g, '.')
-      .replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F]/g, ' ')
-      .replace(/[\u2010-\u2014\u2212\uFE58\uFE63]/g, '-');
-  }
-
-  function unescapeHtmlEntities(value) {
-    return String(value)
-      .replace(/&quot;/gi, '"')
-      .replace(/&apos;/gi, "'")
-      .replace(/&#34;/g, '"')
-      .replace(/&#x22;/gi, '"')
-      .replace(/&#39;/g, "'")
-      .replace(/&#x27;/gi, "'")
-      .replace(/&nbsp;/gi, ' ')
-      .replace(/&lt;/gi, '<')
-      .replace(/&gt;/gi, '>')
-      .replace(/&amp;/gi, '&')
-      .replace(/&colon;/gi, ':')
-      .replace(/&sol;/gi, '/')
-      .replace(/&equals;/gi, '=')
-      .replace(/&quest;/gi, '?')
-      .replace(/&num;/gi, '#')
-      .replace(/&period;/gi, '.')
-      .replace(/&dot;/gi, '.')
-      .replace(/&commat;/gi, '@')
-      .replace(/&#x([0-9A-Fa-f]+);/gi, function (m, hex) {
-        var code = parseInt(hex, 16);
-        if (!isFinite(code)) return m;
-        return unescapeHtmlNumericEntity(code, m);
-      })
-      .replace(/&#([0-9]{1,7});/g, function (m, dec) {
-        var code = parseInt(dec, 10);
-        if (!isFinite(code)) return m;
-        return unescapeHtmlNumericEntity(code, m);
-      });
-  }
-
-  // Quoted-printable encodes :// as =3A=2F=2F and / as =2F.
-  // Only URL bytes are decoded so ?code=AB12CD is not eaten as hex.
-  var QP_URL_BYTES = {
-    20: ' ',
-    22: '"',
-    23: '#',
-    25: '%',
-    26: '&',
-    27: "'",
-    '2B': '+',
-    '2C': ',',
-    '2E': '.',
-    '2F': '/',
-    '3A': ':',
-    '3B': ';',
-    '3D': '=',
-    '3F': '?',
-    40: '@',
-  };
-
-  function unescapeQuotedPrintableUrl(value) {
-    return String(value).replace(/=([0-9A-Fa-f]{2})/g, function (m, hex) {
-      var mapped = QP_URL_BYTES[hex.toUpperCase()];
-      return mapped != null ? mapped : m;
-    });
-  }
-
-  function bytesToUtf8(bytes) {
-    try {
-      return new TextDecoder('utf-8', { fatal: false }).decode(new Uint8Array(bytes));
-    } catch (e) {
-      var s = '';
-      for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
-      return s;
-    }
-  }
-
-  // Email encoded-words (=?UTF-8?Q?…?= / =?UTF-8?B?…?=) from a forwarded
-  // subject. Adjacent words with only whitespace between them are
-  // concatenated (RFC 2047).
-  function unescapeRfc2047(value) {
-    var text = String(value);
-    if (text.indexOf('=?') === -1) return text;
-    text = text.replace(/(\?=)[ \t\r\n\u0085\u2028\u2029]+(=\?)/g, '$1$2');
-    return text.replace(/=\?[^?]+\?([QqBb])\?([^?]*)\?=/g, function (m, enc, data) {
-      try {
-        if (String(enc).toUpperCase() === 'B') {
-          var padded = String(data).replace(/\s+/g, '');
-          while (padded.length % 4) padded += '=';
-          var bin = atob(padded);
-          var bytes = [];
-          for (var i = 0; i < bin.length; i++) bytes.push(bin.charCodeAt(i) & 0xff);
-          return bytesToUtf8(bytes);
-        }
-        var qBytes = [];
-        for (var q = 0; q < data.length; q++) {
-          var ch = data.charAt(q);
-          if (ch === '_') {
-            qBytes.push(0x20);
-            continue;
-          }
-          if (
-            ch === '=' &&
-            q + 2 < data.length &&
-            /^[0-9A-Fa-f]{2}$/.test(data.slice(q + 1, q + 3))
-          ) {
-            qBytes.push(parseInt(data.slice(q + 1, q + 3), 16));
-            q += 2;
-            continue;
-          }
-          qBytes.push(data.charCodeAt(q));
-        }
-        return bytesToUtf8(qBytes);
-      } catch (e) {
-        return m;
-      }
-    });
-  }
-
-  function unwrapNestedCode(code) {
-    // Anchored at the start or a slash: an issued code that merely ends in
-    // "…INVITE/ABC" must not be folded onto "ABC", which would credit the
-    // wrong referrer. Codes may legitimately contain a slash.
-    // Defence in depth, kept for parity with the API's sanitizeReferralCode.
-    // Every caller today hands in a single already-extracted segment, so the
-    // match arm is unreachable from current paths — the only thing that used to
-    // reach it was the unanchored match this anchor removed, which folded
-    // issued codes onto their tail. Keep it: a future caller passing a full
-    // landing path must still be unwrapped.
-    var nested = /(?:^|\/)(?:invite|promo)\/([^/?#]+)/i.exec(code);
-    /* v8 ignore start */
-    return nested ? nested[1] : code;
-    /* v8 ignore stop */
-  }
-
-  function capCode(raw) {
-    if (raw == null) return null;
-    var code = unescapeFullwidthUrlChars(String(raw));
-    code = stripInvisibleCodeChars(code).replace(/\s+/gu, '');
-    if (!code) return null;
-    // Same order as the API sanitizeReferralCode: unwrap before decode so
-    // invite/AB%2F12 stays AB/12, then again after so %2Finvite%2FAB12CD works.
-    code = unwrapNestedCode(code);
-    try {
-      code = decodeURIComponent(code);
-    } catch (e) {
-      // keep the raw value when it is not valid percent-encoding
-    }
-    code = unescapeFullwidthUrlChars(code);
-    code = stripInvisibleCodeChars(code).replace(/\s+/gu, '');
-    code = unwrapNestedCode(code);
-    if (!code) return null;
-    // Same fold as the API sanitizeReferralCode (uppercase, drop trailing punct,
-    // max 32). Cap before the final strip: cutting at 32 can expose a trailing
-    // separator that the strip is meant to remove.
-    code = code.toUpperCase();
-    if (code.length > 32) {
-      code = code.slice(0, 32);
-      // Never leave half of a surrogate pair behind — encodeURIComponent throws
-      // on a lone surrogate, which would break buildLookupUrl and appLink.
-      if (/[\uD800-\uDBFF]$/.test(code)) code = code.slice(0, -1);
-    }
-    code = code.replace(/[.?#&,;!/]+$/g, '');
-    if (!code) return null;
-    // capCode of a leftover URL is never a programme token.
-    if (code.indexOf('://') !== -1) return null;
-    return code;
-  }
-
-  function isReferralPathKind(value) {
-    var kind = String(value || '').toLowerCase();
-    return kind === 'invite' || kind === 'promo';
-  }
-
-  function looksLikePastedUrl(value) {
-    var lower = String(value || '').toLowerCase();
-    if (
-      lower.indexOf('http://') === 0 ||
-      lower.indexOf('https://') === 0 ||
-      lower.indexOf('realunit-wallet:') === 0 ||
-      lower.indexOf('intent:') === 0 ||
-      lower.indexOf('android-app:') === 0 ||
-      lower.indexOf('ios-app:') === 0 ||
-      lower.indexOf('whatsapp:') === 0 ||
-      lower.indexOf('tg:') === 0 ||
-      lower.indexOf('sms:') === 0 ||
-      lower.indexOf('smsto:') === 0 ||
-      lower.indexOf('mailto:') === 0 ||
-      lower.indexOf('fb-messenger:') === 0 ||
-      lower.indexOf('threema:') === 0 ||
-      lower.indexOf('sgnl:') === 0 ||
-      lower.indexOf('signal:') === 0 ||
-      lower.indexOf('viber:') === 0 ||
-      lower.indexOf('line://') === 0
-    ) {
-      return true;
-    }
-    if (lower.indexOf('/invite') === 0 || lower.indexOf('/promo') === 0) return true;
-    if (lower.indexOf('invite/') === 0 || lower.indexOf('promo/') === 0) return true;
-    if (lower.indexOf('invite?') === 0 || lower.indexOf('promo?') === 0) return true;
-    if (lower.indexOf('invite#') === 0 || lower.indexOf('promo#') === 0) return true;
-    for (var i = 0; i < REALUNIT_HOSTS.length; i++) {
-      var host = REALUNIT_HOSTS[i];
-      if (
-        lower === host ||
-        lower.indexOf(host + '/') === 0 ||
-        lower.indexOf(host + '?') === 0 ||
-        lower.indexOf(host + '#') === 0
-      ) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  function isReferralSchemeToken(value) {
-    var lower = String(value || '').toLowerCase();
-    return (
-      lower === 'http:' ||
-      lower === 'https:' ||
-      lower === 'intent:' ||
-      lower === 'realunit-wallet:' ||
-      lower === 'android-app:' ||
-      lower === 'ios-app:'
-    );
-  }
-
-  function codeFromPathSegments(segments, query) {
-    if (segments.length && isReferralPathKind(segments[0])) {
-      if (segments.length >= 2) {
-        var rest = segments.slice(1).join('/');
-        if (isReferralSchemeToken(segments[1])) {
-          rest = segments[1] + '//' + segments.slice(2).join('/');
-        }
-        var nested = codeFromPastedReferralUrl(rest);
-        if (nested) return nested;
-        var fromPath = capCode(segments[1]);
-        if (fromPath && !isReferralSchemeToken(fromPath)) return fromPath;
-      }
-    } else if (segments.length) {
-      return null;
-    }
-    if (!query) return null;
-    var qs = String(query);
-    if (qs.charAt(0) === '?') qs = qs.slice(1);
-    var params = new URLSearchParams(qs);
-    var code = codeFromCodeQueryParams(params);
-    if (!code) {
-      code = codeFromWrapperQueryParams(params);
-    }
-    return code;
-  }
-
-  function stripTrailingPunct(url) {
-    return url
-      .replace(/__+;.*$/, '')
-      .replace(/[.!?,;:)\]}*"'_~`|\u201C\u201D\u2018\u2019\u00AB\u00BB]+$/, '');
-  }
-
-  function embeddedReferralUrl(value) {
-    var text = String(value);
-    var https = text.match(
-      /https?:\/\/(?:www\.|dev\.)?realunit\.app(?=[/?#]|$)(?:\/(?:invite|promo)(?:\/[^\s<>#?]*)?)?(?:[?#][^\s<>]*)?/i,
-    );
-    if (https) return stripTrailingPunct(https[0]);
-    var wallet = text.match(
-      /realunit-wallet:(?:\/\/)?(?:invite|promo)(?:\/[^\s<>#?]*)?(?:[?#][^\s<>]*)?/i,
-    );
-    if (wallet) return stripTrailingPunct(wallet[0]);
-    var intent = text.match(
-      /intent:\/\/(?:(?:www\.|dev\.)?realunit\.app\/)?(?:invite|promo)(?:\/[^\s<>#?]*)?(?:[?#][^\s<>]*)?/i,
-    );
-    if (intent) return stripTrailingPunct(intent[0]);
-    var androidApp = text.match(
-      /android-app:\/\/swiss\.realunit\.app\/https\/(?:www\.|dev\.)?realunit\.app\/(?:invite|promo)(?:\/[^\s<>#?]*)?(?:[?#][^\s<>]*)?/i,
-    );
-    if (androidApp) return stripTrailingPunct(androidApp[0]);
-    var iosApp = text.match(
-      /ios-app:\/\/\d+\/(?:realunit-wallet\/)?(?:invite|promo)(?:\/[^\s<>#?]*)?(?:[?#][^\s<>]*)?/i,
-    );
-    if (iosApp) return stripTrailingPunct(iosApp[0]);
-    return null;
-  }
-
-  // Pull the code out of a pasted RealUnit invite/promo URL so lookup never
-  // uses the whole URI as the token. A share message that contains such a URL
-  // is reduced to the code.
-  function codeFromPastedReferralUrl(raw) {
-    if (raw == null) return null;
-    var value = unescapeFullwidthUrlChars(unescapeJsonUrlEscapes(unescapeHtmlEntities(String(raw))))
-      .replace(/^[ \t]*>+[ \t]?/gm, '')
-      .replace(/\\[ \t]*[\r\n\u0085\u2028\u2029]+/g, '')
-      .replace(/-[\r\n\u0085\u2028\u2029]+/g, '')
-      .replace(/=[ \t]*[\r\n\u0085\u2028\u2029]+/g, '')
-      .replace(/[\r\n\u0085\u2028\u2029]+/g, '')
-      .replace(/(https?:\/\/|(?:www\.|dev\.)?realunit\.app|\/|[=?&])[ \t\u00A0]+/gi, '$1')
-      .replace(/[ \t\u00A0]+(\/)/g, '$1');
-    value = unescapeQuotedPrintableUrl(unescapeRfc2047(value)).trim();
-    if (looksLikePastedUrl(value) && /[ \t\u00A0]/.test(value)) {
-      value = value.split(/[ \t\u00A0]/)[0];
-    }
-    for (var w = 0; w < 8 && value.length >= 2; w++) {
-      var start = value.charAt(0);
-      var end = value.charAt(value.length - 1);
-      if (
-        '"\'(<*_~`|\u201C\u2018\u00AB\u201E'.indexOf(start) === -1 ||
-        '"\'>)*_~`|\u201D\u2019\u00BB\u201C'.indexOf(end) === -1
-      ) {
-        break;
-      }
-      value = value.slice(1, -1).trim();
-    }
-    if (!value) return null;
-    value = stripInvisibleCodeChars(value);
-    if (!value) return null;
-    if (!looksLikePastedUrl(value)) {
-      var embedded = embeddedReferralUrl(value);
-      if (!embedded) return null;
-      value = embedded;
-    }
-    var lower = value.toLowerCase();
-
-    if (lower.indexOf('realunit-wallet:') === 0) {
-      var remainder = value.slice('realunit-wallet:'.length);
-      if (remainder.indexOf('//') === 0) remainder = remainder.slice(2);
-      var fragment = '';
-      var hash = remainder.indexOf('#');
-      if (hash >= 0) {
-        fragment = remainder.slice(hash + 1);
-        remainder = remainder.slice(0, hash);
-      }
-      var q = remainder.indexOf('?');
-      var query = q >= 0 ? remainder.slice(q + 1) : '';
-      var path = q >= 0 ? remainder.slice(0, q) : remainder;
-      var fromPath = codeFromPathSegments(path.split('/').filter(Boolean), query);
-      if (fromPath) return fromPath;
-      if (fragment) return codeFromPastedReferralUrl(fragment) || capCode(fragment);
-      return null;
-    }
-
-    var toParse = value;
-    if (value.indexOf('://') === -1) {
-      for (var h = 0; h < REALUNIT_HOSTS.length; h++) {
-        var hostName = REALUNIT_HOSTS[h];
-        if (
-          lower === hostName ||
-          lower.indexOf(hostName + '/') === 0 ||
-          lower.indexOf(hostName + '?') === 0 ||
-          lower.indexOf(hostName + '#') === 0
-        ) {
-          toParse = 'https://' + value;
-          break;
-        }
-      }
-    }
-
-    var uri;
-    try {
-      uri =
-        toParse.indexOf('://') === -1 ? new URL(toParse, 'https://realunit.app') : new URL(toParse);
-    } catch (e) {
-      return null;
-    }
-
-    var segs = uri.pathname.split('/').filter(Boolean);
-    var search = uri.search ? uri.search.slice(1) : '';
-
-    if (uri.protocol === 'intent:') {
-      if (isRealUnitHost(uri.hostname)) return codeFromPathSegments(segs, search);
-      if (isReferralPathKind(uri.hostname)) {
-        if (segs.length) return capCode(segs[0]);
-        return codeFromPathSegments([uri.hostname], search);
-      }
-      return codeFromWrapperUrl(uri);
-    }
-
-    if (uri.protocol === 'android-app:') {
-      if (
-        segs.length >= 3 &&
-        (segs[0] === 'https' || segs[0] === 'http') &&
-        isRealUnitHost(segs[1]) &&
-        isReferralPathKind(segs[2])
-      ) {
-        if (segs.length >= 4) return capCode(segs[3]);
-        return codeFromPathSegments([segs[2]], search);
-      }
-      return codeFromWrapperUrl(uri);
-    }
-
-    if (uri.protocol === 'ios-app:') {
-      if (segs.length >= 2 && segs[0] === 'realunit-wallet' && isReferralPathKind(segs[1])) {
-        if (segs.length >= 3) return capCode(segs[2]);
-        return codeFromPathSegments([segs[1]], search);
-      }
-      if (segs.length && isReferralPathKind(segs[0])) {
-        if (segs.length >= 2) return capCode(segs[1]);
-        return codeFromPathSegments([segs[0]], search);
-      }
-      return codeFromWrapperUrl(uri);
-    }
-
-    if (uri.protocol === 'http:' || uri.protocol === 'https:') {
-      if (isRealUnitHost(uri.hostname)) {
-        var fromHttps = codeFromPathSegments(segs, search);
-        if (fromHttps) return fromHttps;
-        if (
-          uri.hash &&
-          uri.hash.length > 1 &&
-          (segs.length === 0 || (segs.length === 1 && isReferralPathKind(segs[0])))
-        ) {
-          var h = uri.hash.slice(1);
-          return codeFromPastedReferralUrl(h) || capCode(h);
-        }
-        return null;
-      }
-      return codeFromWrapperUrl(uri);
-    }
-
-    if (!uri.protocol || uri.protocol === ':') {
-      return codeFromPathSegments(segs, search);
-    }
-    return codeFromWrapperUrl(uri);
-  }
-
-  // Proofpoint URL Defense v2 encodes : as -3A and / as _.
-  function urlDefenseDecode(value) {
-    var lower = String(value).toLowerCase();
-    if (lower.indexOf('realunit.app/') !== -1 || lower.indexOf('realunit.app?') !== -1) {
-      return null;
-    }
-    // Host may still be Proofpoint-encoded (`realunit-2Eapp`) so this is
-    // only a cheap skip; the decoded string is checked below.
-    if (lower.indexOf('realunit') === -1) return null;
-    if (value.indexOf('-') === -1 && value.indexOf('_') === -1) return null;
-    var decoded = String(value)
-      .replace(/-([0-9A-Fa-f]{2})/g, function (_, hex) {
-        var code = parseInt(hex, 16);
-        if (code < 32 || code > 126) return _;
-        return String.fromCharCode(code);
-      })
-      .replace(/_/g, '/');
-    if (decoded === value) return null;
-    if (decoded.toLowerCase().indexOf('realunit.app') === -1) return null;
-    return decoded;
-  }
-
-  // Chrome Android intent://send?text=…#Intent;scheme=whatsapp;end (and
-  // Telegram/SMS) put the landing URL in a query param or an #Intent;
-  // string extra (S.text, S.browser_fallback_url). Split extras so ;end
-  // is not glued onto the code.
-  function intentFragmentValues(fragment) {
-    var trimmed = String(fragment || '').trim();
-    var lower = trimmed.toLowerCase();
-    var values = [];
-    if (lower === 'intent' || lower.indexOf('intent;') === 0) {
-      var extras = trimmed.split(';');
-      for (var i = 0; i < extras.length; i++) {
-        var extra = extras[i];
-        if (!extra) continue;
-        var extraLower = extra.toLowerCase();
-        if (extraLower === 'intent' || extraLower === 'end') continue;
-        var eq = extra.indexOf('=');
-        if (eq <= 0) {
-          values.push(extra);
-          continue;
-        }
-        values.push(extra.slice(eq + 1));
-        values.push(extra.slice(0, eq));
-      }
-      return values;
-    }
-    values.push(fragment);
-    return values;
-  }
-
-  // Query wrappers (Facebook l.php?u=, Google url?q=, href.li), path-nested
-  // landing URLs (Yahoo RU=https://…, /r/https://realunit.app/invite/…),
-  // AMP/CDN paths (/amp/s/realunit.app/invite/…), Outlook Safe Links url=,
-  // Proofpoint URL Defense v2, and Chrome intent:// share-sheet extras.
-  function codeFromWrapperUrl(uri) {
-    var values = [];
-    uri.searchParams.forEach(function (val, key) {
-      values.push(val);
-      if (key) values.push(key);
-    });
-    if (uri.search && uri.search.length > 1) values.push(uri.search.slice(1));
-    function pushDecoded(value) {
-      if (!value) return;
-      values.push(value);
-      try {
-        var decoded = decodeURIComponent(value);
-        if (decoded && decoded !== value) values.push(decoded);
-      } catch (e) {}
-    }
-    if (uri.hash && uri.hash.length > 1) {
-      var extras = intentFragmentValues(uri.hash.slice(1));
-      for (var e = 0; e < extras.length; e++) pushDecoded(extras[e]);
-    }
-    if (uri.pathname && uri.pathname.length > 1) pushDecoded(uri.pathname);
-    uri.pathname.split('/').forEach(pushDecoded);
-    for (var i = 0; i < values.length; i++) {
-      var val = unescapeQuotedPrintableUrl(
-        unescapeRfc2047(
-          unescapeFullwidthUrlChars(unescapeJsonUrlEscapes(unescapeHtmlEntities(values[i]))),
-        ),
-      );
-      if (!val) continue;
-      var defense = urlDefenseDecode(val);
-      if (defense) {
-        var fromDefense = codeFromPastedReferralUrl(defense);
-        if (fromDefense) return fromDefense;
-      }
-      var embedded = embeddedReferralUrl(val);
-      if (embedded) {
-        var fromEmbedded = codeFromPastedReferralUrl(embedded);
-        if (fromEmbedded) return fromEmbedded;
-      }
-      if (!looksLikePastedUrl(val)) continue;
-      try {
-        var inner = new URL(val);
-        if (!isRealUnitHost(inner.hostname)) continue;
-        var fromInner = codeFromPastedReferralUrl(val);
-        if (fromInner) return fromInner;
-      } catch (e) {}
-    }
-    return codeFromReferralHostInPath(uri.pathname.split('/'));
-  }
-
-  function codeFromReferralHostInPath(segments) {
-    var segs = [];
-    for (var i = 0; i < segments.length; i++) {
-      var seg = segments[i];
-      if (!seg) continue;
-      try {
-        segs.push(decodeURIComponent(seg));
-      } catch (e) {
-        segs.push(seg);
-      }
-    }
-    for (var h = 0; h < segs.length; h++) {
-      if (!isRealUnitHost(segs[h])) continue;
-      // Only viewer forms put the origin host into the path, and they always
-      // mark it: AMP uses /amp/s/<host> and /c/s/<host>, android-app and intent
-      // URLs use /https/<host>. Without such a marker any site could smuggle a
-      // foreign code through its own path and have it credited.
-      var marker = h > 0 ? segs[h - 1].toLowerCase() : '';
-      if (marker !== 's' && marker !== 'https' && marker !== 'http') continue;
-      var rest = segs.slice(h).join('/');
-      // `rest` always starts with our host here, so the scheme-less retry that
-      // used to sit behind an || could never add a match.
-      return codeFromPastedReferralUrl('https://' + rest);
-    }
-    return null;
-  }
-
-  function parseCodeFromPath(pathname) {
-    if (typeof pathname !== 'string') return null;
-    var match = pathname.match(/^\/+(invite|promo)\/(.*)$/i);
-    if (!match) return null;
-    var kind = match[1].toLowerCase();
-    var rest = match[2];
-    var decodedRest = rest;
-    try {
-      decodedRest = decodeURIComponent(rest);
-    } catch (e) {
-      // keep the raw remainder
-    }
-    var nested = codeFromPastedReferralUrl(decodedRest) || codeFromPastedReferralUrl(rest);
-    if (nested) return { kind: kind, code: nested };
-    var first = rest.split('/').filter(Boolean)[0];
-    if (first == null) return null;
-    var code = capCode(first);
-    if (!code) return null;
-    return { kind: kind, code: code };
-  }
-
-  // Nested invite=/promo=/code= or a landing URL inside utm_content / referrer.
-  // A bare campaign name is not a code. A foreign https URL is not a code.
-  // An empty or foreign invite=/promo=/code= does not hide a later valid key.
-  function codeFromQueryToken(raw) {
-    var fromUrl = codeFromPastedReferralUrl(raw);
-    if (fromUrl) return fromUrl;
-    if (raw == null || raw === '') return capCode(raw);
-    if (looksLikePastedUrl(raw)) return null;
-    return capCode(raw);
-  }
-
-  function codeFromWrapperQueryParams(params) {
-    var keys = ['utm_content', 'referrer', 'u', 'q', 'url', 'link'];
-    for (var i = 0; i < keys.length; i++) {
-      var val = params.get(keys[i]);
-      if (!val) continue;
-      var code = codeFromWrappedQueryValue(val);
-      if (code) return code;
-    }
-    return null;
-  }
-
-  function codeFromCodeQueryParams(params) {
-    var keys = ['code', 'invite', 'promo', 'app-argument'];
-    for (var i = 0; i < keys.length; i++) {
-      var val = params.get(keys[i]);
-      if (!val) continue;
-      var code = codeFromQueryToken(val);
-      if (code) return code;
-    }
-    return codeFromQueryToken(null);
-  }
-
-  function codeFromWrappedQueryValue(raw) {
-    if (raw == null || raw === '') return null;
-    var fromUrl = codeFromPastedReferralUrl(raw);
-    if (fromUrl) return fromUrl;
-    var qs = String(raw);
-    if (qs.charAt(0) === '?') qs = qs.slice(1);
-    if (!/^(invite|promo|code)=/i.test(qs) && qs.indexOf('&') === -1) return null;
-    var nested = new URLSearchParams(qs);
-    var innerKeys = ['invite', 'promo', 'code'];
-    for (var i = 0; i < innerKeys.length; i++) {
-      var inner = nested.get(innerKeys[i]);
-      if (!inner) continue;
-      var fromInner = codeFromQueryToken(inner);
-      if (fromInner) return fromInner;
-    }
-    return null;
-  }
-
-  // Path `/invite/{code}` wins. Bare `/invite?code=` / `?invite=` / `?promo=`
-  // / `?app-argument=` is the query fallback when a shared link omitted the
-  // path segment (including an iOS Smart App Banner argument). Ads/Play
-  // `utm_content` / `referrer` / Facebook `u=` / Google `q=` / Outlook `url=`
-  // wrapping invite= or a landing URL is last, as is email `link=`. A foreign
-  // https URL is not a code; Proofpoint URL Defense and Outlook Safe Links
-  // wrapping a RealUnit landing are unwrapped.
-  function parseCodeFromLocation(pathname, search, hash) {
-    var fromPath = parseCodeFromPath(pathname);
-    if (fromPath) return fromPath;
-    if (typeof pathname !== 'string') return null;
-    var parts = pathname.split('/').filter(Boolean);
-    var kind = parts.length ? String(parts[0]).toLowerCase() : '';
-    if (kind !== 'invite' && kind !== 'promo') return null;
-    var code = null;
-    if (typeof search === 'string' && search) {
-      var qs = search.charAt(0) === '?' ? search.slice(1) : search;
-      var params = new URLSearchParams(qs);
-      code = codeFromCodeQueryParams(params);
-      if (!code) {
-        code = codeFromWrapperQueryParams(params);
-      }
-    }
-    if (!code && typeof hash === 'string' && hash) {
-      var h = hash.charAt(0) === '#' ? hash.slice(1) : hash;
-      code = codeFromQueryToken(h);
-    }
-    if (!code) return null;
-    return { kind: kind, code: code };
+  // The landing's own address read with the shared referral link rule
+  // (docs/referral-link-rule.md, public/js/lib/referral-link.js, loaded first):
+  // { kind, status: 'code' | 'none' | 'rejected', code }. Path and query only;
+  // the fragment is never read, because the edge never sees it. A path the
+  // website serves no landing for (an escaped kind such as /%69nvite/…) shows
+  // no code, even if a server hands the shell out for it.
+  function parseCodeFromLocation(pathname, search) {
+    var link = global.RealUnitReferralLink;
+    if (!link.servedLandingKind(pathname)) return { kind: null, status: 'none', code: null };
+    return link.parseLanding(pathname, search);
   }
 
   var LOOKUP_TIMEOUT_MS = 15000;
@@ -972,18 +306,18 @@
     if (!doc || typeof doc.querySelector !== 'function') return false;
     var el = doc.querySelector('meta[name="apple-itunes-app"]');
     if (!el || typeof el.setAttribute !== 'function') return false;
-    var parsed = loc && parseCodeFromLocation(loc.pathname, loc.search, loc.hash);
+    var parsed = loc && parseCodeFromLocation(loc.pathname, loc.search);
     el.setAttribute('content', itunesBanner(parsed && parsed.kind, parsed && parsed.code));
     return true;
   }
 
   // Same rewrite as functions/lib/itunes-banner.js, for the committed
   // public/ HTML (generic app-id / generic og:url, no code) plus path.
-  function injectItunesBannerHtml(html, pathname, search, hash) {
+  function injectItunesBannerHtml(html, pathname, search) {
     if (typeof html !== 'string' || html.indexOf('apple-itunes-app') === -1) {
       return html;
     }
-    var parsed = parseCodeFromLocation(pathname, search, hash);
+    var parsed = parseCodeFromLocation(pathname, search);
     var content = itunesBanner(parsed && parsed.kind, parsed && parsed.code);
     var named = html.replace(
       /(<meta\b[^>]*\bname=["']apple-itunes-app["'][^>]*\bcontent=["'])([^"']*)(["'][^>]*>)/i,
@@ -1030,10 +364,10 @@
 
   // Crawlers snapshot og:url / canonical from the HTML bytes. Same
   // path as functions/lib/itunes-banner.js (www folded onto the apex).
-  function injectLandingCanonicalHtml(html, pathname, search, hash, host) {
+  function injectLandingCanonicalHtml(html, pathname, search, host) {
     if (typeof html !== 'string') return html;
-    var parsed = parseCodeFromLocation(pathname, search, hash);
-    if (!parsed) return html;
+    var parsed = parseCodeFromLocation(pathname, search);
+    if (!parsed.code) return html;
     var href = landingCanonicalHref(host, parsed.kind, parsed.code);
     var withOg = replaceTaggedAttr(
       html,
@@ -1076,8 +410,8 @@
     // Kept byte-identical to shareTitle in functions/lib/itunes-banner.js;
     // test/itunes-banner-function.test.mjs pins the two against each other.
     // The codeless branch is unreachable through this file's own injectors —
-    // parseCodeFromLocation returns null without a code — but the function is
-    // exported, so it must not answer differently from the server module.
+    // they stop when the link carries no code — but the function is exported,
+    // so it must not answer differently from the server module.
     if (!kind) return null;
     if (!code) {
       if (lang !== 'en') return null;
@@ -1089,10 +423,10 @@
     return kind === 'promo' ? 'RealUnit — Promo-Code ' + code : 'RealUnit — Einladung ' + code;
   }
 
-  function injectShareTitleHtml(html, pathname, search, hash) {
+  function injectShareTitleHtml(html, pathname, search) {
     if (typeof html !== 'string') return html;
-    var parsed = parseCodeFromLocation(pathname, search, hash);
-    if (!parsed || !parsed.code) return html;
+    var parsed = parseCodeFromLocation(pathname, search);
+    if (!parsed.code) return html;
     var title = shareTitle(parsed.kind, parsed.code, langFromSearch(search));
     var withOg = replaceTaggedAttr(
       html,
@@ -1111,10 +445,10 @@
     });
   }
 
-  function injectShareImageAltHtml(html, pathname, search, hash) {
+  function injectShareImageAltHtml(html, pathname, search) {
     if (typeof html !== 'string') return html;
-    var parsed = parseCodeFromLocation(pathname, search, hash);
-    if (!parsed || !parsed.code) return html;
+    var parsed = parseCodeFromLocation(pathname, search);
+    if (!parsed.code) return html;
     var alt = shareTitle(parsed.kind, parsed.code, langFromSearch(search));
     var withOg = replaceTaggedAttr(
       html,
@@ -1138,10 +472,10 @@
     return 'Öffne die RealUnit-App mit dem Code ' + code + '.';
   }
 
-  function injectShareDescriptionHtml(html, pathname, search, hash) {
+  function injectShareDescriptionHtml(html, pathname, search) {
     if (typeof html !== 'string') return html;
-    var parsed = parseCodeFromLocation(pathname, search, hash);
-    if (!parsed || !parsed.code) return html;
+    var parsed = parseCodeFromLocation(pathname, search);
+    if (!parsed.code) return html;
     var description = shareDescription(parsed.code, langFromSearch(search), parsed.kind);
     var withOg = replaceTaggedAttr(
       html,
@@ -1246,10 +580,10 @@
 
   // WhatsApp / Facebook snapshot al:* App Links from the HTML bytes.
   // al:ios:url and al:android:url are the custom scheme; al:web:url is HTTPS.
-  function injectShareAppLinksHtml(html, pathname, search, hash, host) {
+  function injectShareAppLinksHtml(html, pathname, search, host) {
     if (typeof html !== 'string') return html;
-    var parsed = parseCodeFromLocation(pathname, search, hash);
-    if (!parsed || !parsed.code) return html;
+    var parsed = parseCodeFromLocation(pathname, search);
+    if (!parsed.code) return html;
     var href = landingCanonicalHref(host, parsed.kind, parsed.code);
     var scheme = appLink(parsed.kind, parsed.code);
     var out = upsertMeta(html, 'property', 'al:ios:url', scheme);
@@ -1265,10 +599,10 @@
 
   // Play referrer + android-app / ios-app alternate links in the HTML
   // bytes so a badge tap or crawler does not wait for invite.js.
-  function injectInstallHandoffHtml(html, pathname, search, hash) {
+  function injectInstallHandoffHtml(html, pathname, search) {
     if (typeof html !== 'string') return html;
-    var parsed = parseCodeFromLocation(pathname, search, hash);
-    if (!parsed || !parsed.code) return html;
+    var parsed = parseCodeFromLocation(pathname, search);
+    if (!parsed.code) return html;
     var out = replaceTaggedAttr(
       html,
       /(<a\b[^>]*\bdata-store=["']play["'][^>]*\bhref=["'])([^"']*)(["'][^>]*>)/i,
@@ -1506,16 +840,11 @@
     COPY_TIMEOUT_MS: COPY_TIMEOUT_MS,
     resolveLang: resolveLang,
     isRealUnitHost: isRealUnitHost,
+    isLocalPreviewHost: isLocalPreviewHost,
     canonicalOrigin: canonicalOrigin,
     homeUrl: homeUrl,
     apiBase: apiBase,
-    parseCodeFromPath: parseCodeFromPath,
     parseCodeFromLocation: parseCodeFromLocation,
-    codeFromPastedReferralUrl: codeFromPastedReferralUrl,
-    isReferralPathKind: isReferralPathKind,
-    isReferralSchemeToken: isReferralSchemeToken,
-    codeFromWrappedQueryValue: codeFromWrappedQueryValue,
-    intentFragmentValues: intentFragmentValues,
     buildLookupUrl: buildLookupUrl,
     appLink: appLink,
     appStoreUrl: appStoreUrl,

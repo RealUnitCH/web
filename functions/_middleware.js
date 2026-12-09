@@ -13,6 +13,7 @@
 import {
   injectLandingFromRequestUrl,
   isLandingShell,
+  servedLandingKind,
   shouldRewriteItunesBanner,
 } from './lib/itunes-banner.js';
 
@@ -89,7 +90,8 @@ export async function onRequest(context) {
     // wrong page, but it is not one this pass invented.
     return platform;
   }
-  const shellPath = url.pathname.startsWith('/promo') ? LANDING_SHELL.promo : LANDING_SHELL.invite;
+  // The gate above admitted only a literal landing path, so this is its kind.
+  const shellPath = LANDING_SHELL[servedLandingKind(url.pathname)];
   // Always a GET, whatever the client sent: the body is what tells the landing
   // shell from any other file under that name, and a HEAD would come back
   // without one. Asked in a try, because a binding that rejects would

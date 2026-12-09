@@ -10,7 +10,7 @@
  *   - index.html without an https og:url to anchor the site origin
  *   - a page that loads a glue script without first loading the js/lib core it
  *     depends on (platform.js → platform-core.js, confirm.js → confirm-core.js,
- *     merge.js → merge-core.js)
+ *     merge.js → merge-core.js, invite-core.js → referral-link.js)
  *
  * i18n key parity (de/en) and the data-i18n coverage of the confirm page live in
  * the unit test (test/confirm-core.test.mjs), which can import the copy directly.
@@ -135,9 +135,12 @@ for (const file of htmlFiles) {
   checkScriptOrder(label, html, '/platform.js', '/js/lib/platform-core.js');
   checkScriptOrder(label, html, '/confirm-aktionariat/confirm.js', '/js/lib/confirm-core.js');
   checkScriptOrder(label, html, '/account-merge/merge.js', '/js/lib/merge-core.js');
+  checkScriptOrder(label, html, '/js/lib/invite-core.js', '/js/lib/referral-link.js');
   checkScriptOrder(label, html, '/js/invite-banner.js', '/js/lib/invite-core.js');
   checkScriptOrder(label, html, '/invite/invite.js', '/js/lib/invite-core.js');
   checkScriptOrder(label, html, '/invite/invite.js', '/js/invite-banner.js');
+  checkScriptOrder(label, html, '/pay/pay.js', '/js/lib/pay-places-core.js');
+  checkScriptOrder(label, html, '/pay/pay.js', '/js/vendor/maplibre-gl.js');
   if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(html)) {
     fail(`${label}: inline <script> is blocked by CSP; load a same-origin file`);
   }
@@ -462,8 +465,10 @@ if (!inviteJs.includes('var retrying')) {
 if (!inviteJs.includes('Budget elapsed')) {
   fail('public/invite/invite.js: hung lookup must show unavailable when the 15s budget elapses');
 }
-if (!inviteJs.includes('window.location.hash')) {
-  fail('public/invite/invite.js: /invite#CODE must be parsed from the hash');
+if (inviteJs.includes('location.hash')) {
+  fail(
+    'public/invite/invite.js: the fragment carries no code; the landing reads path and query only',
+  );
 }
 
 // Universal Link / App Link verification files for /invite and /promo.

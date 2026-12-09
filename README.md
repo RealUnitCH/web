@@ -5,7 +5,8 @@ The website served at **realunit.app**. Public, static.
 ## v1 (current)
 
 A minimal landing page — one hero image from the RealUnit app plus the store buttons —
-plus invite/promo landings and the Aktionariat confirm / account-merge flows.
+plus invite/promo landings, the Aktionariat confirm / account-merge flows, and a
+pay-locations page. The landing page does not link to the pay-locations page.
 Deliberately **without a build toolchain**: plain HTML + assets in `public/`,
 uploaded to Cloudflare Pages.
 
@@ -17,20 +18,37 @@ uploaded to Cloudflare Pages.
   RealUnitCH/app; after a new app version of the policy, copy both files and run
   `npm run build:privacy`. `npm run check` fails if the pages are out of date, and a unit test
   pins that the visible text is the app text word for word.
+- `public/confirm-aktionariat/` — the address confirmation behind the Aktionariat
+  mail link. Opening the link confirms nothing: the page shows the e-mail address
+  the link names and sends the confirmation only when the visitor clicks
+  «Jetzt bestätigen», so a mail scanner or link preview cannot confirm on its own.
+  «Erneut versuchen» sends it again after a failure.
+- `public/pay/` and `public/pay/en/` — published OpenCryptoPay places for
+  Ethereum and ZCHF (DE/EN). The published list omits supports, and those places
+  stay on the map. A present supports list must contain Ethereum and ZCHF exactly.
+  The map is the OpenFreeMap Liberty street map (same-origin MapLibre), with one red pin per shop.
+  The shop name appears for the selected pin, not as a list of stores.
+  Under the map the page states that each payment sells REALU and pays with ZCHF,
+  not with the shares. The landing page does not link here.
 - `public/invite/` and `public/promo/` — referral and campaign landings; look up
   `GET /v1/realunit/referral/code/:code` (contract:
   [JonnyLuca/dfx-referral-api](https://github.com/JonnyLuca/dfx-referral-api)),
   open `realunit-wallet://invite|promo/{code}`,
-  and pass the code as a Play install referrer. Path and query codes
-  (including ads/Play `utm_content` / `referrer` and Facebook/Google/Outlook
-  `u=` / `q=` / `url=` / email `link=` wrapping `invite=` or a landing URL, with or without
-  `https://`; a campaign name in `utm_content` does not hide a later wrapper key;
-  an empty or foreign `code=` does not hide a later `invite=` / `promo=`;
-  short `ios-app://` alternate links; Proofpoint URL Defense and Outlook Safe Links wrapping a
-  RealUnit landing; a foreign `https://` URL is not a code) are
-  uppercased, stripped of messenger zero-width/fullwidth characters and
-  trailing sentence punct (`!`, `?`, `/`, …), and capped at 32 like the
-  API lookup — including in the crawler HTML bytes Safari snapshots.
+  and pass the code as a Play install referrer. Which code a link carries is
+  decided by one rule, [docs/referral-link-rule.md](docs/referral-link-rule.md),
+  implemented once in `public/js/lib/referral-link.js` and used by both the
+  page and the Pages Function, so the page and the crawler HTML bytes always
+  agree. The landing reads its own path and query, never the fragment. A code
+  is 3 to 32 characters of `A-Z`, `0-9`, `_` and `-` (letters are folded to
+  upper case, nothing else is cleaned up). A link yields one valid code, no code,
+  or is rejected as malformed or ambiguous (for example an encoded slash, an
+  extra path segment, or two different codes); a rejected link shows the
+  invalid state without a lookup and the crawler HTML stays generic. The
+  shared cases are `test/referral-link-vectors.json`, a byte-identical copy of
+  the app's. `test/referral-link-corpus.json` holds about 1500 more links that
+  `scripts/referral-link-corpus.mjs` generates (seeded) with this site's
+  results, for the app to compare its own reading against; a test regenerates
+  it, so it cannot go stale.
   The re-tap hint is iOS-only and invite-only;
   Android keeps the code via the Play referrer. An App Store / Play / CTA tap
   also copies the code (user gesture) so an iOS badge install can still be

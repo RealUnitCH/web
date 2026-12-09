@@ -13,11 +13,6 @@
 
   var SUPPORTED_LANGS = ['de', 'en'];
 
-  // The host names realunit.app is served under. On these the local-preview mock
-  // hook is refused and the API base is fixed, so a shared production link can
-  // neither render a spoofed confirmation nor be pointed at an arbitrary API.
-  var REALUNIT_HOSTS = ['realunit.app', 'www.realunit.app', 'dev.realunit.app'];
-
   // Copy for every state, German (authored) + English. Both languages carry the
   // exact same keys — test/confirm-core.test.mjs enforces parity and that every
   // data-i18n key used in the page is present here.
@@ -25,6 +20,11 @@
     de: {
       'doc.title': 'RealUnit — Adressbestätigung',
       'doc.desc': 'Bestätigung Ihrer RealUnit-Wallet-Adresse.',
+      'ready.title': 'Wallet-Adresse bestätigen',
+      'ready.body':
+        'Mit einem Klick bestätigen Sie Ihre RealUnit-Wallet-Adresse für diese E-Mail-Adresse.',
+      'ready.email': 'E-Mail-Adresse',
+      'ready.cta': 'Jetzt bestätigen',
       'loading.title': 'Bestätigung läuft…',
       'loading.body': 'Einen Moment, wir bestätigen Ihre Wallet-Adresse.',
       'confirmed.title': 'Adresse bestätigt',
@@ -46,6 +46,11 @@
     en: {
       'doc.title': 'RealUnit — Address confirmation',
       'doc.desc': 'Confirm your RealUnit wallet address.',
+      'ready.title': 'Confirm your wallet address',
+      'ready.body':
+        'With one click you confirm your RealUnit wallet address for this email address.',
+      'ready.email': 'Email address',
+      'ready.cta': 'Confirm now',
       'loading.title': 'Confirming…',
       'loading.body': 'One moment — we’re confirming your wallet address.',
       'confirmed.title': 'Address confirmed',
@@ -94,22 +99,34 @@
     return options.defaultLang;
   }
 
-  function isRealUnitHost(host) {
-    return REALUNIT_HOSTS.indexOf(host) !== -1;
+  // The hosts the local dev server and the Playwright suites run on. Only here
+  // are the preview switches (?mock=, ?api=) honoured; every other host — a
+  // production name, a Pages alias, a preview deploy — ignores them.
+  var LOCAL_PREVIEW_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+  // A fully qualified name may end in a dot: realunit.app. is realunit.app.
+  function foldHost(host) {
+    return String(host || '')
+      .toLowerCase()
+      .replace(/\.$/, '');
   }
 
-  // Resolve the DFX API base for a host. Production hosts are fixed; on a local
-  // preview / unknown host an explicit ?api= override wins, else DEV. There is no
-  // silent production default — an unknown host is deliberately pointed at DEV.
+  function isLocalPreviewHost(host) {
+    return LOCAL_PREVIEW_HOSTS.indexOf(foldHost(host)) !== -1;
+  }
+
+  // Resolve the DFX API base for a host. Production hosts are fixed; a local
+  // preview host may name another base with ?api=; every other host gets DEV.
+  // There is no silent production default — an unknown host is pointed at DEV.
   function apiBase(options) {
-    var host = options.host;
+    var host = foldHost(options.host);
     if (host === 'realunit.app' || host === 'www.realunit.app') {
       return 'https://api.dfx.swiss';
     }
     if (host === 'dev.realunit.app') {
       return 'https://dev.api.dfx.swiss';
     }
-    if (options.paramApi) {
+    if (options.paramApi && isLocalPreviewHost(host)) {
       return options.paramApi;
     }
     return 'https://dev.api.dfx.swiss';
@@ -177,7 +194,7 @@
     SUPPORTED_LANGS: SUPPORTED_LANGS,
     I18N: I18N,
     resolveLang: resolveLang,
-    isRealUnitHost: isRealUnitHost,
+    isLocalPreviewHost: isLocalPreviewHost,
     apiBase: apiBase,
     hasRequiredParams: hasRequiredParams,
     buildConfirmUrl: buildConfirmUrl,
