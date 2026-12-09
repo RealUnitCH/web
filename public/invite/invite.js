@@ -10,8 +10,9 @@
   });
   // The HTML shell fixes the layout: /promo carries the three-step promo
   // page in the formal «Sie» form, so its copy is chosen by path.
-  // Lower case only, like the referral link rule and the routes that serve it.
-  var pathIsPromo = /^\/promo(\/|$)/.test(window.location.pathname);
+  // The literal path, the same test the edge and the dev server make.
+  var pathIsPromo =
+    window.RealUnitReferralLink.servedLandingKind(window.location.pathname) === 'promo';
   var copy = core.landingCopy(lang, pathIsPromo ? 'promo' : 'invite');
   // Path and query only (docs/referral-link-rule.md). A link that carries no
   // code and a link the rule rejects both end in the invalid state below,

@@ -57,7 +57,10 @@ with the same rule (the `#Intent;…` fragment is ignored):
   `ios-app://6759720010/<kind>…`.
 
 The landing reads its own address by path and query; the serving host is not
-checked there.
+checked there. The website serves a landing only for the literal paths
+`/invite`, `/invite/…`, `/promo` and `/promo/…`; any other path, an escaped
+kind such as `/%69nvite/…` included, gets the site's 404 page and shows no
+code.
 
 The outer link is first read the way a browser reads a URL (WHATWG URL standard),
 because the landing and the preview only ever see that form: ASCII tab and

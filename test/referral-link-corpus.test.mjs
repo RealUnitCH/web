@@ -8,8 +8,11 @@ import {
   generateCorpus,
   serializeCorpus,
 } from '../scripts/referral-link-corpus.mjs';
+import '../public/js/lib/invite-core.js';
+import { parseLandingFromUrl, shouldRewriteItunesBanner } from '../functions/lib/itunes-banner.js';
 
-// The differential corpus the app runs against its own reading of the rule.
+// The differential corpus the app runs against its own parser of the rule
+// (parseLanding; see the header of the generator for what it pins).
 // It is regenerated here from the generator and the current referral-link.js,
 // so a change to either that is not committed to the file fails, and the hash
 // pins the copy the app compares with.
@@ -35,6 +38,28 @@ describe('referral link corpus', () => {
     for (const kind of ['invite', 'promo']) {
       for (const status of ['code', 'none', 'rejected'])
         expect(statuses).toContain(`${kind}:${status}`);
+    }
+  });
+
+  // The corpus pins the parser. Where its outer path writes the kind as an
+  // escape, the website serves no landing: the edge leaves the path alone and
+  // neither the edge nor the page reads a code from it.
+  test('an outer path that is no literal landing gets no landing on the website', () => {
+    const corpus = JSON.parse(raw.toString('utf8'));
+    const notServed = corpus.cases.filter(
+      (c) => !window.RealUnitReferralLink.servedLandingKind(new URL(c.input).pathname),
+    );
+    expect(notServed.length).toBeGreaterThan(0);
+    expect(notServed.some((c) => c.status === 'code')).toBe(true);
+    for (const c of notServed) {
+      const url = new URL(c.input);
+      expect(shouldRewriteItunesBanner(url.pathname)).toBe(false);
+      expect(parseLandingFromUrl(c.input)).toBeNull();
+      expect(window.RealUnitInvite.parseCodeFromLocation(url.pathname, url.search)).toEqual({
+        kind: null,
+        status: 'none',
+        code: null,
+      });
     }
   });
 });

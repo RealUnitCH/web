@@ -64,25 +64,21 @@ export function isLandingShell(html) {
 const ASSET_SUFFIX = /\.(js|css|map|png|svg|json|jpg|jpeg|webp|ico|txt|xml)$/i;
 
 /**
- * The request path as the referral link rule reads it: escapes of unreserved
- * characters decoded (docs/referral-link-rule.md, R2), so `/%69nvite/AB12CD`
- * is the invite landing here exactly as it is for the page.
+ * The landing the website serves for a request path: 'invite', 'promo' or
+ * null. Only the literal paths count (docs/referral-link-rule.md, R2); an
+ * escaped kind such as `/%69nvite/AB12CD` gets the platform's 404. The same
+ * function the page and the dev server ask.
  */
-export function landingPath(pathname) {
-  return globalThis.RealUnitReferralLink.decodeUnreserved(String(pathname || ''));
+export function servedLandingKind(pathname) {
+  return globalThis.RealUnitReferralLink.servedLandingKind(String(pathname || ''));
 }
 
 export function shouldRewriteItunesBanner(pathname) {
-  const path = landingPath(pathname);
+  const path = String(pathname || '');
   if (ASSET_SUFFIX.test(path)) {
     return false;
   }
-  return (
-    path === '/invite' ||
-    path.startsWith('/invite/') ||
-    path === '/promo' ||
-    path.startsWith('/promo/')
-  );
+  return servedLandingKind(path) !== null;
 }
 
 /**
@@ -100,8 +96,10 @@ export function parseLandingFromUrl(urlLike) {
   } catch {
     return null;
   }
-  const parsed = globalThis.RealUnitReferralLink.parseLanding(url.pathname, url.search);
-  return parsed.kind ? parsed : null;
+  // A path the website serves no landing for carries no code here either; a
+  // literal landing path always gives the parser its kind.
+  if (!servedLandingKind(url.pathname)) return null;
+  return globalThis.RealUnitReferralLink.parseLanding(url.pathname, url.search);
 }
 
 export function itunesBanner(kind, code) {

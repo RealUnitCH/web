@@ -289,12 +289,25 @@
     }
   }
 
+  /**
+   * The kind of landing the website serves for a request path, or null. Only
+   * the literal paths /invite, /invite/…, /promo and /promo/… are landings
+   * (docs/referral-link-rule.md, R2); an escaped kind such as /%69nvite/… is
+   * not, although parseLanding reads it. The edge, the dev server and the
+   * page all ask this one function.
+   */
+  function servedLandingKind(pathname) {
+    var match = /^\/(invite|promo)(\/|$)/.exec(String(pathname));
+    return match ? match[1] : null;
+  }
+
   global.RealUnitReferralLink = {
     VERSION: VERSION,
     MAX_LINK_LENGTH: MAX_LINK_LENGTH,
     linkCount: linkCount,
     decodeUnreserved: decodeUnreserved,
     parseLanding: parseLanding,
+    servedLandingKind: servedLandingKind,
     foldCode: foldCode,
   };
 })(globalThis);

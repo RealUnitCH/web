@@ -231,6 +231,26 @@ describe('referral link module', () => {
     expect(parseLanding('/invite/%2E%2E', '')).toEqual(rejected('invite'));
   });
 
+  test('the website serves a landing only for the literal kind paths', () => {
+    const { servedLandingKind } = globalThis.RealUnitReferralLink;
+    expect(servedLandingKind('/invite')).toBe('invite');
+    expect(servedLandingKind('/invite/AB12CD')).toBe('invite');
+    expect(servedLandingKind('/promo/')).toBe('promo');
+    for (const path of [
+      '/%69nvite/AB12CD',
+      '/%70romo',
+      '/Invite',
+      '/invites',
+      '/',
+      '',
+      undefined,
+    ]) {
+      expect(servedLandingKind(path)).toBeNull();
+    }
+    // The parser still reads the escaped kind; only the website does not serve it.
+    expect(parseLanding('/%69nvite/AB12CD', '')).toEqual(code('invite', 'AB12CD'));
+  });
+
   test('a codeless nested link under a wrapper key is ignored', () => {
     expect(
       parseLanding('/invite', '?u=' + encodeURIComponent('https://realunit.app/invite')),

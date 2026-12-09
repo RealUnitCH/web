@@ -10,7 +10,7 @@ import { parseLandingFromUrl } from '../functions/lib/itunes-banner.js';
 // The shared cases of docs/referral-link-rule.md. The app keeps a byte-identical
 // copy; the hash pins this copy so it cannot drift from the app's silently.
 const VECTORS_PATH = resolve('test/referral-link-vectors.json');
-const VECTORS_SHA256 = '1708437a421b81a0f120e395f34461d11f837366a6ffdca905740d07e92eeea5';
+const VECTORS_SHA256 = '0c7db70d260e223dea62e0c60c0df11111caaf1cab18432e254d8c92ae962aa0';
 const raw = readFileSync(VECTORS_PATH);
 const vectors = JSON.parse(raw.toString('utf8'));
 const webLinks = vectors.cases.filter((c) => c.type === 'link' && c.web === true);
@@ -122,6 +122,46 @@ describe('referral link vectors', () => {
         expect(play).not.toContain('referrer=');
         expect(new URL(canonical).pathname).toBe(`/${c.kind}`);
       }
+    });
+  });
+
+  // The rule's parser reads an escaped kind (the app takes these cases as
+  // codes), but the website serves a landing only for the literal paths: the
+  // middleware leaves the platform's 404 standing and the page shows no code.
+  const escapedKinds = vectors.cases.filter((c) => c.id.startsWith('path-escaped-kind'));
+  test('the escaped-kind cases are app-only and read as codes by the parser', () => {
+    expect(escapedKinds.map((c) => c.id).sort()).toEqual([
+      'path-escaped-kind',
+      'path-escaped-kind-promo',
+    ]);
+    for (const c of escapedKinds) {
+      expect(c.web).toBe(false);
+      const url = new URL(c.input);
+      expect(window.RealUnitReferralLink.parseLanding(url.pathname, url.search)).toEqual(
+        expected(c),
+      );
+    }
+  });
+
+  describe.each([
+    'https://realunit.app/%69nvite/AB12CD',
+    'https://realunit.app/%70romo/EVT12',
+    'https://realunit.app/%70romo/?promo=EVT12',
+    'https://realunit.app/%69nvite',
+  ])('%s', (input) => {
+    test('the middleware leaves the platform 404 unchanged', async () => {
+      const { status, html } = await served(input);
+      expect(status).toBe(404);
+      expect(html).toBe(NOT_FOUND);
+      expect(html).not.toMatch(/AB12CD|EVT12/);
+    });
+
+    test('the page reads no code from it', () => {
+      const url = new URL(input);
+      expect(
+        outcome(window.RealUnitInvite.parseCodeFromLocation(url.pathname, url.search)),
+      ).toEqual({ kind: null, status: 'none', code: null });
+      expect(parseLandingFromUrl(input)).toBeNull();
     });
   });
 });

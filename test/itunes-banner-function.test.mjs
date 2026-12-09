@@ -38,6 +38,14 @@ describe('shouldRewriteItunesBanner', () => {
     expect(shouldRewriteItunesBanner('/js/invite-banner.js')).toBe(false);
     expect(shouldRewriteItunesBanner('/')).toBe(false);
     expect(shouldRewriteItunesBanner('/.well-known/apple-app-site-association')).toBe(false);
+    // Only the literal paths are landings: no escaped kind, no other case,
+    // no longer first element.
+    expect(shouldRewriteItunesBanner('/%69nvite/AB12CD')).toBe(false);
+    expect(shouldRewriteItunesBanner('/%70romo')).toBe(false);
+    expect(shouldRewriteItunesBanner('/Invite/AB12CD')).toBe(false);
+    expect(shouldRewriteItunesBanner('/invites')).toBe(false);
+    expect(shouldRewriteItunesBanner('/promo')).toBe(true);
+    expect(shouldRewriteItunesBanner(undefined)).toBe(false);
   });
 });
 

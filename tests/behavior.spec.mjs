@@ -1854,6 +1854,23 @@ test.describe('invite and promo landing', () => {
     expect(calls).toEqual([]);
   });
 
+  test('an escaped kind is no landing: the 404 page, no code, no lookup', async ({ page }) => {
+    // docs/referral-link-rule.md: the website serves a landing only for the
+    // literal paths /invite, /invite/…, /promo and /promo/….
+    const calls = [];
+    await page.route(REFERRAL_CODE_ENDPOINT, (route) => {
+      calls.push(route.request().url());
+      route.fulfill({ status: 200, contentType: 'application/json', body: '{"kind":"promo"}' });
+    });
+    for (const path of ['/%70romo/EVT12', '/%69nvite/AB12CD', '/%70romo/?promo=EVT12']) {
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(404);
+      await expect(page.locator('h1')).toHaveText('Seite nicht gefunden');
+      expect(await page.content()).not.toMatch(/EVT12|AB12CD/);
+    }
+    expect(calls).toEqual([]);
+  });
+
   test('the fragment carries no code', async ({ page }) => {
     const calls = [];
     await page.route(REFERRAL_CODE_ENDPOINT, (route) => {

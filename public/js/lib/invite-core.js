@@ -226,9 +226,13 @@
   // The landing's own address read with the shared referral link rule
   // (docs/referral-link-rule.md, public/js/lib/referral-link.js, loaded first):
   // { kind, status: 'code' | 'none' | 'rejected', code }. Path and query only;
-  // the fragment is never read, because the edge never sees it.
+  // the fragment is never read, because the edge never sees it. A path the
+  // website serves no landing for (an escaped kind such as /%69nvite/…) shows
+  // no code, even if a server hands the shell out for it.
   function parseCodeFromLocation(pathname, search) {
-    return global.RealUnitReferralLink.parseLanding(pathname, search);
+    var link = global.RealUnitReferralLink;
+    if (!link.servedLandingKind(pathname)) return { kind: null, status: 'none', code: null };
+    return link.parseLanding(pathname, search);
   }
 
   var LOOKUP_TIMEOUT_MS = 15000;

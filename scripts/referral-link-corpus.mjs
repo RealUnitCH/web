@@ -13,6 +13,14 @@
  * path and query come back unchanged from `new URL()`, so the corpus tests the
  * reading of the query, not a URL parser.
  *
+ * What it pins: the PARSER of the rule, parseLanding (path and query in, kind,
+ * status and code out), the reading the app's parser must match case by case.
+ * It does not say what the website serves. Some outer paths write a letter of
+ * the kind as an escape (/%69nvite/…); the parser reads those as landings,
+ * but the website serves a landing only for the literal paths, so for them
+ * the corpus test checks that the edge and the page show no landing and no
+ * code.
+ *
  *   node scripts/referral-link-corpus.mjs   writes the file
  */
 import { writeFileSync } from 'node:fs';
