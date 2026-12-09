@@ -710,13 +710,49 @@
       "code": null
     },
     {
-      "id": "query-nested-tab-scheme-ignored",
+      "id": "reject-query-nested-tab-scheme",
       "type": "link",
       "web": true,
       "input": "https://realunit.app/invite/AAA111?u=ht%09tps://realunit.app/invite/BBB222",
       "kind": "invite",
-      "status": "code",
-      "code": "AAA111"
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "id": "reject-escaped-tab-query",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite/AB12CD?x=%09",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "id": "reject-escaped-newline-path",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite/AB12CD%0A",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "id": "reject-escaped-cr-key",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite?cod%0De=AB12CD",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "id": "reject-escaped-tab-upper",
+      "type": "link",
+      "web": true,
+      "input": "https://realunit.app/invite/AB12CD?x=%0a",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
     },
     {
       "id": "query-nested-leading-space-ignored",

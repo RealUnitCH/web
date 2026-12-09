@@ -16,7 +16,7 @@ import { parseLandingFromUrl, shouldRewriteItunesBanner } from '../functions/lib
 // It is regenerated here from the generator and the current referral-link.js,
 // so a change to either that is not committed to the file fails, and the hash
 // pins the copy the app compares with.
-const CORPUS_SHA256 = '6269bed8b2bf92a9177de0de7bc5d8ccf8729a10b011f515cd3a57fbc8850879';
+const CORPUS_SHA256 = 'fa2a93c47dc03c1f5d3ff46bd5bdf1b3b7812a255ac1fd549e3a4da5bbf0263e';
 const raw = readFileSync(resolve(CORPUS_PATH));
 
 describe('referral link corpus', () => {

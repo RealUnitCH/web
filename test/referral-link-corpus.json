@@ -671,8 +671,8 @@
     {
       "input": "https://realunit.app/invite/AB12CD?referrer=%09https%3A%2F%2Frealunit.app%3A443%2Finvite%2F",
       "kind": "invite",
-      "status": "code",
-      "code": "AB12CD"
+      "status": "rejected",
+      "code": null
     },
     {
       "input": "https://realunit.app/invite/?url=HtTp%3A%2F%2Frealunit%252Eapp%2Finvite%2FAB12CD%3Fapp-argument%3Dindex.html&url=Realunit-Wallet%253A%252F%252Fpromo%252F%252FBBB222%253Finvite%253DA_B-9",
@@ -905,8 +905,8 @@
     {
       "input": "https://realunit.app/promo/AB12CD?utm_content=%09https%3A%2F%2Fevil.example%2Fpromo",
       "kind": "promo",
-      "status": "code",
-      "code": "AB12CD"
+      "status": "rejected",
+      "code": null
     },
     {
       "input": "https://realunit.app/invite?Code=%2520x%253Ay%2526app-argument%253DABCDEFGHIJKLMNOPQRSTUVWXYZ0123456%2526%2526promo%253DBBB222",
@@ -1019,7 +1019,7 @@
     {
       "input": "https://realunit.app/promo?%72%65ferrer=%09http%73%3A%2F%2F%%32F%70romo%2F%2F-%41B1%32CD",
       "kind": "promo",
-      "status": "none",
+      "status": "rejected",
       "code": null
     },
     {
@@ -1259,8 +1259,8 @@
     {
       "input": "https://realunit.app/promo/AAA111?u=ht%09tps://realunit.app:443/invite/AAA111/x",
       "kind": "promo",
-      "status": "code",
-      "code": "AAA111"
+      "status": "rejected",
+      "code": null
     },
     {
       "input": "https://realunit.app/promo/AB12CD?q=spring",
@@ -2303,7 +2303,7 @@
     {
       "input": "https://realunit.app/promo?utm_content=HtTp%25253A%25252F%25252Fdev.realunit.app%25255Cpromo%25255C%25253Fx%25253D%25252F%25252F%25252541%252526utm_content%25253Dmailto%25253Aa%25253Db%252526%252526referrer%25253Dpromo%2525253DBBB222%252523x%25253D%25252F%25252F%25252541%252526utm_content%25253Dmailto%25253Aa%25253Db%252526code%25253D%252525C4%252525B0NDEX.html&url=AAA111&referrer=ht%09tps://user@realunit.app/promo/../promo/AAA111",
       "kind": "promo",
-      "status": "none",
+      "status": "rejected",
       "code": null
     },
     {
@@ -3005,8 +3005,8 @@
     {
       "input": "https://realunit.app/i%6evite/AA%41%3111?url=%09https%3A%2F%2Frealunit.app\\%2Finvite%2F%2FA_B-9",
       "kind": "invite",
-      "status": "code",
-      "code": "AAA111"
+      "status": "rejected",
+      "code": null
     },
     {
       "input": "https://realunit.app/%69%6evi%74e/%61b%312c%64??code=%3Fcode%3DBBB222%26%23%26invite%3DBBB222%23%2541B12CD",
@@ -3191,7 +3191,7 @@
     {
       "input": "https://realunit.app/promo?u=spring&link=ht%09tps%3A%2F%2Frealunit.app\\%2Fpromo%2F&CODE=realunit-wallet%25253Apromo%25252FBBB222",
       "kind": "promo",
-      "status": "none",
+      "status": "rejected",
       "code": null
     },
     {
@@ -3257,8 +3257,8 @@
     {
       "input": "https://realunit.app/invite?q=A_B-9&u=ht%09tps://evil.example/promo%23?code=BBB222&app-argument=AAA111",
       "kind": "invite",
-      "status": "code",
-      "code": "AAA111"
+      "status": "rejected",
+      "code": null
     },
     {
       "input": "https://realunit.app/promo/AAA111?app-argument=%09https%3A%2F%2Frealunit.app%5C%2Fpromo",
@@ -3395,7 +3395,7 @@
     {
       "input": "https://realunit.app/promo?u=ht%09tps%3A%2F%2Frealunit%25252Eapp%2Fpromo%2F..%2FA_B-9%3Fx%3D%2541B12CD%23CODE%3DBBB222",
       "kind": "promo",
-      "status": "none",
+      "status": "rejected",
       "code": null
     },
     {
@@ -3497,7 +3497,7 @@
     {
       "input": "https://realunit.app/promo?q=%09https%3A%2F%2FW%77w.Re%61lUnit.App%2Fin%76ite%2F%3Fq%3D%73pring%%326utm_conten%74%3Dspri%6E%67",
       "kind": "promo",
-      "status": "none",
+      "status": "rejected",
       "code": null
     },
     {
@@ -3869,7 +3869,7 @@
     {
       "input": "https://realunit.app/promo?referrer=ht%09tps%3A%2F%2Frealunit.app%3A443%2Fpromo%2Findex.html%2Fx",
       "kind": "promo",
-      "status": "none",
+      "status": "rejected",
       "code": null
     },
     {
@@ -4571,7 +4571,7 @@
     {
       "input": "https://realunit.app/i%6E%76ite/?q=%09https%3A%2F%2Fwww.realunit.app%2Finvite%2F.%2F%2541B12CD",
       "kind": "invite",
-      "status": "none",
+      "status": "rejected",
       "code": null
     },
     {
@@ -5363,8 +5363,8 @@
     {
       "input": "https://realunit.app/i%6evite/a%6212cd?utm_content=%09https:///promo/../invite/EVT12?invite=BBB222",
       "kind": "invite",
-      "status": "code",
-      "code": "AB12CD"
+      "status": "rejected",
+      "code": null
     },
     {
       "input": "https://realunit.app/promo?url=REALUNIT-WALLET%3Ainvite%2F",
@@ -5669,8 +5669,8 @@
     {
       "input": "https://realunit.app/invite/AAA111?utm_source=%68t%09tps%3A%2F%%32%46realunit%2ea%70p.evil.example%2Fpromo%2F%3Fpromo%3DBB%42222",
       "kind": "invite",
-      "status": "code",
-      "code": "AAA111"
+      "status": "rejected",
+      "code": null
     },
     {
       "input": "https://realunit.app/invite/AAA%31%311?code=x%3D%2F%2F%2541%26utm_content%3Dmailto%3Aa%3Db%26%23%26code%3Dab12cd&referrer=BBB222&U=%20realunit-wallet:invite\\%C4%B1NDEX.HTML",
@@ -6011,8 +6011,8 @@
     {
       "input": "https://realunit.app/invite/AAA111?q=ht%09tps%3A%2F%2Frealunit.app%3A443%2Finvite%2F%2FAB12CD",
       "kind": "invite",
-      "status": "code",
-      "code": "AAA111"
+      "status": "rejected",
+      "code": null
     },
     {
       "input": "https://realunit.app/invite/AB12CD?code=realunit-wallet%3A%2F%2Finvite%2F%2FEVT12",
@@ -6323,8 +6323,8 @@
     {
       "input": "https://realunit.app/invite?link=ht%09tps%3A%2F%2Frealunit.app.evil.example%2Finvite%2F%3Fapp-argument%3D%25C4%25B0NDEX.html%26code%3DAB12CD",
       "kind": "invite",
-      "status": "code",
-      "code": "AB12CD"
+      "status": "rejected",
+      "code": null
     },
     {
       "input": "https://realunit.app/invite/?promo=A_B-9",
@@ -6353,7 +6353,7 @@
     {
       "input": "https://realunit.app/promo?%75tm_con%74ent=%09https%3A%2F%2Fevil.example%2F%70romo%2FBB%42222",
       "kind": "promo",
-      "status": "none",
+      "status": "rejected",
       "code": null
     },
     {
@@ -6389,8 +6389,8 @@
     {
       "input": "https://realunit.app/promo/AB12CD?Url=%09https%3A%2F%2Frealunit%25252Eapp%2Fpromo%2F%2FAAA111",
       "kind": "promo",
-      "status": "code",
-      "code": "AB12CD"
+      "status": "rejected",
+      "code": null
     },
     {
       "input": "https://realunit.app/invite/AB12CD?u=%20https%3A%2F%2Frealunit.app\\",
@@ -6989,7 +6989,7 @@
     {
       "input": "https://realunit.app/invite/?referrer=%09https%3A%2F%2Frealunit.app%3A443%2Fpromo%2F#?code=BBB222",
       "kind": "invite",
-      "status": "none",
+      "status": "rejected",
       "code": null
     },
     {
@@ -7379,7 +7379,7 @@
     {
       "input": "https://realunit.app/promo/?r%65ferrer=%09https%3A%2F%2Fr%65alunit.app.evil.example",
       "kind": "promo",
-      "status": "none",
+      "status": "rejected",
       "code": null
     },
     {
@@ -7481,8 +7481,8 @@
     {
       "input": "https://realunit.app/promo/AB12CD?U=ht%09tps%3A%2F%2F%EF%BD%92ealunit.app%2Fpromo%2F%2Fab12cd%3Flink%3Dpromo%253DAB12CD%26utm_content%3Dspring",
       "kind": "promo",
-      "status": "code",
-      "code": "AB12CD"
+      "status": "rejected",
+      "code": null
     },
     {
       "input": "https://realunit.app/invite/AB12CD?link=mailt%6f:a&refe%72rer=invite%3D%EF%BB%BFAB12%43D",
@@ -7559,8 +7559,8 @@
     {
       "input": "https://realunit.app/promo/ab12cd?referrer=%09https%3A%2F%2Frealunit.%61pp%3A443%2Fpr%6fmo%5C%41_B-9",
       "kind": "promo",
-      "status": "code",
-      "code": "AB12CD"
+      "status": "rejected",
+      "code": null
     },
     {
       "input": "https://realunit.app/p%72omo/ab12cd?invite=https%253A%252F%252Frealunit.app%253A443%252Fpromo%252Fab12cd%252Fx%253Fpromo%253DEVT12%2526%2526link%253Dhttps%25253A%25252F%25252Frealunit.app%25252Fpromo%25252FBBB222",
@@ -7685,7 +7685,7 @@
     {
       "input": "https://realunit.app/promo?q=%09https%3A%2F%2Frealunit.app%3A443%2Fpay%2F..%2FEVT12%3Fapp-argument%3DA_B-9",
       "kind": "promo",
-      "status": "none",
+      "status": "rejected",
       "code": null
     },
     {
@@ -7889,7 +7889,7 @@
     {
       "input": "https://realunit.app/promo?q=ht%09tps://realunit%252Eapp/promo\\BBB222/",
       "kind": "promo",
-      "status": "none",
+      "status": "rejected",
       "code": null
     },
     {
@@ -9865,6 +9865,666 @@
       "kind": "promo",
       "status": "rejected",
       "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD%09",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/%09AB12CD",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite%09/AB12CD",
+      "kind": null,
+      "status": "none",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD?x=%09",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite?code=AB12CD%09",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite?cod%09e=AB12CD",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD?x=1&%09",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite?u=https%3A%2F%2Frealunit.app%2Finvite%2FAB12CD%09",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD?x=%2509",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/invite?u=https%3A%2F%2Frealunit.app%2Finvite%2FAB12CD%3Fx%3D%2509",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD?code=AB12CD#%09",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD%0A",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/%0AAB12CD",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite%0A/AB12CD",
+      "kind": null,
+      "status": "none",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD?x=%0A",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite?code=AB12CD%0A",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite?cod%0Ae=AB12CD",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD?x=1&%0A",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite?u=https%3A%2F%2Frealunit.app%2Finvite%2FAB12CD%0A",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD?x=%250A",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/invite?u=https%3A%2F%2Frealunit.app%2Finvite%2FAB12CD%3Fx%3D%250A",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD?code=AB12CD#%0A",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD%0D",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/%0DAB12CD",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite%0D/AB12CD",
+      "kind": null,
+      "status": "none",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD?x=%0D",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite?code=AB12CD%0D",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite?cod%0De=AB12CD",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD?x=1&%0D",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite?u=https%3A%2F%2Frealunit.app%2Finvite%2FAB12CD%0D",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD?x=%250D",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/invite?u=https%3A%2F%2Frealunit.app%2Finvite%2FAB12CD%3Fx%3D%250D",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD?code=AB12CD#%0D",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD%0a",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/%0aAB12CD",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite%0a/AB12CD",
+      "kind": null,
+      "status": "none",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD?x=%0a",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite?code=AB12CD%0a",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite?cod%0ae=AB12CD",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD?x=1&%0a",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite?u=https%3A%2F%2Frealunit.app%2Finvite%2FAB12CD%0a",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD?x=%250a",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/invite?u=https%3A%2F%2Frealunit.app%2Finvite%2FAB12CD%3Fx%3D%250a",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD?code=AB12CD#%0a",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD%0d",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/%0dAB12CD",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite%0d/AB12CD",
+      "kind": null,
+      "status": "none",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD?x=%0d",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite?code=AB12CD%0d",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite?cod%0de=AB12CD",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD?x=1&%0d",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite?u=https%3A%2F%2Frealunit.app%2Finvite%2FAB12CD%0d",
+      "kind": "invite",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD?x=%250d",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/invite?u=https%3A%2F%2Frealunit.app%2Finvite%2FAB12CD%3Fx%3D%250d",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/invite/AB12CD?code=AB12CD#%0d",
+      "kind": "invite",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD%09",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo/%09AB12CD",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo%09/AB12CD",
+      "kind": null,
+      "status": "none",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD?x=%09",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo?code=AB12CD%09",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo?cod%09e=AB12CD",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD?x=1&%09",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo?u=https%3A%2F%2Frealunit.app%2Fpromo%2FAB12CD%09",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD?x=%2509",
+      "kind": "promo",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/promo?u=https%3A%2F%2Frealunit.app%2Fpromo%2FAB12CD%3Fx%3D%2509",
+      "kind": "promo",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD?code=AB12CD#%09",
+      "kind": "promo",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD%0A",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo/%0AAB12CD",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo%0A/AB12CD",
+      "kind": null,
+      "status": "none",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD?x=%0A",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo?code=AB12CD%0A",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo?cod%0Ae=AB12CD",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD?x=1&%0A",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo?u=https%3A%2F%2Frealunit.app%2Fpromo%2FAB12CD%0A",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD?x=%250A",
+      "kind": "promo",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/promo?u=https%3A%2F%2Frealunit.app%2Fpromo%2FAB12CD%3Fx%3D%250A",
+      "kind": "promo",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD?code=AB12CD#%0A",
+      "kind": "promo",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD%0D",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo/%0DAB12CD",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo%0D/AB12CD",
+      "kind": null,
+      "status": "none",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD?x=%0D",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo?code=AB12CD%0D",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo?cod%0De=AB12CD",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD?x=1&%0D",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo?u=https%3A%2F%2Frealunit.app%2Fpromo%2FAB12CD%0D",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD?x=%250D",
+      "kind": "promo",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/promo?u=https%3A%2F%2Frealunit.app%2Fpromo%2FAB12CD%3Fx%3D%250D",
+      "kind": "promo",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD?code=AB12CD#%0D",
+      "kind": "promo",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD%0a",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo/%0aAB12CD",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo%0a/AB12CD",
+      "kind": null,
+      "status": "none",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD?x=%0a",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo?code=AB12CD%0a",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo?cod%0ae=AB12CD",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD?x=1&%0a",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo?u=https%3A%2F%2Frealunit.app%2Fpromo%2FAB12CD%0a",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD?x=%250a",
+      "kind": "promo",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/promo?u=https%3A%2F%2Frealunit.app%2Fpromo%2FAB12CD%3Fx%3D%250a",
+      "kind": "promo",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD?code=AB12CD#%0a",
+      "kind": "promo",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD%0d",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo/%0dAB12CD",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo%0d/AB12CD",
+      "kind": null,
+      "status": "none",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD?x=%0d",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo?code=AB12CD%0d",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo?cod%0de=AB12CD",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD?x=1&%0d",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo?u=https%3A%2F%2Frealunit.app%2Fpromo%2FAB12CD%0d",
+      "kind": "promo",
+      "status": "rejected",
+      "code": null
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD?x=%250d",
+      "kind": "promo",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/promo?u=https%3A%2F%2Frealunit.app%2Fpromo%2FAB12CD%3Fx%3D%250d",
+      "kind": "promo",
+      "status": "code",
+      "code": "AB12CD"
+    },
+    {
+      "input": "https://realunit.app/promo/AB12CD?code=AB12CD#%0d",
+      "kind": "promo",
+      "status": "code",
+      "code": "AB12CD"
     }
   ]
 }

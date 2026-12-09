@@ -337,6 +337,33 @@ function sizeBoundaryLinks() {
   return links;
 }
 
+// R2: an escaped tab, newline or carriage return (hex digits in either case)
+// in the outer path, a key, a value, a nested link or after an `&` rejects;
+// one that kind or fragment hides, and one escaped twice (`%2509`, which the
+// nested reading decodes to the text `%09`), do not.
+function escapedLineBreakLinks() {
+  const links = [];
+  for (const kind of KINDS) {
+    for (const e of ['%09', '%0A', '%0D', '%0a', '%0d']) {
+      const twice = '%25' + e.slice(1);
+      links.push(
+        `https://realunit.app/${kind}/AB12CD${e}`,
+        `https://realunit.app/${kind}/${e}AB12CD`,
+        `https://realunit.app/${kind}${e}/AB12CD`,
+        `https://realunit.app/${kind}/AB12CD?x=${e}`,
+        `https://realunit.app/${kind}?code=AB12CD${e}`,
+        `https://realunit.app/${kind}?cod${e}e=AB12CD`,
+        `https://realunit.app/${kind}/AB12CD?x=1&${e}`,
+        `https://realunit.app/${kind}?u=https%3A%2F%2Frealunit.app%2F${kind}%2FAB12CD${e}`,
+        `https://realunit.app/${kind}/AB12CD?x=${twice}`,
+        `https://realunit.app/${kind}?u=https%3A%2F%2Frealunit.app%2F${kind}%2FAB12CD%3Fx%3D${twice}`,
+        `https://realunit.app/${kind}/AB12CD?code=AB12CD#${e}`,
+      );
+    }
+  }
+  return links;
+}
+
 export function generateCorpus() {
   const next = random(SEED);
   const seen = new Set();
@@ -354,6 +381,7 @@ export function generateCorpus() {
   };
   while (cases.length < TARGET) add(outerLink(next));
   sizeBoundaryLinks().forEach(add);
+  escapedLineBreakLinks().forEach(add);
   return { version: 1, generator: GENERATOR, cases };
 }
 

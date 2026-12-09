@@ -75,7 +75,10 @@ same pass a `%` that is not followed by two hex digits is written as `%25`, so
 `/%69nvite/AB%31CD` reads as `/invite/AB1CD`; the app receives links only in
 this form. The rule then works on the path and the query as still
 percent-encoded text, and R0 counts this form. A link nested in a query value
-is not read that way but literally (R5).
+is not read that way but literally (R5). After these steps, a link whose path
+or query still holds an escaped tab, newline or carriage return (`%09`, `%0A`,
+`%0D`, hex digits in any case) is `rejected`; the steps above remove these
+characters only where they stand unescaped.
 
 The app receives links from the operating system as text and reads the outer
 link with exactly these steps: leading and trailing C0 control characters and
@@ -90,8 +93,12 @@ unreserved characters are replaced as above, and the scheme and the host are
 compared in lower case. In `realunit-wallet://` and `intent://<kind>` links the
 kind stands where a host would stand; there it is compared in lower case too.
 A link whose host contains a character outside ASCII is not a RealUnit link.
-These steps are exactly what the app's link parser (Dart's `Uri`) does to a link
-before the app sees it, so the raw text and the parsed link read the same.
+The app's link parser (Dart's `Uri`) applies these steps too, with two
+differences: it keeps spaces, tab, newline and other control characters as
+percent-escapes instead of removing them, and it reads `http:` or `https:`
+without `//` as a link with no host. Such a link can carry no code in the app
+where its raw text carries one, never a different code and never a code its raw
+text does not carry.
 
 The kind is the first path element, exactly `invite` or `promo` in lower case, because the website serves only these paths. Any other first element, `Invite` or `PROMO` included: not a referral link (`none`, no kind).
 

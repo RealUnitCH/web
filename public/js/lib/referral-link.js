@@ -28,6 +28,8 @@
   // R0: printable ASCII characters that count 3 (a `%` only when it starts
   // no valid escape).
   var ESCAPED_CHARACTERS = '"\'<>\\^`{|}[]%';
+  // R2: an escaped tab, newline or carriage return; hex digits in any case.
+  var ESCAPED_LINE_BREAK = /%0[9ad]/i;
 
   // Thrown inside one evaluation and turned into status 'rejected' at the top.
   var REJECT = { rejected: true };
@@ -280,6 +282,10 @@
       // R0: the part from the kind to the end of the query, so the path
       // without its leading slash, then the query with its `?`.
       if (linkCount(path.replace(/^\//, '') + query) > MAX_LINK_LENGTH) reject();
+      // R2: the browser reading removes tab, newline and carriage return only
+      // where they stand unescaped; an escaped one left in the path or the
+      // query rejects the link.
+      if (ESCAPED_LINE_BREAK.test(path) || ESCAPED_LINE_BREAK.test(query)) reject();
       // R4: the query is the text after the `?`.
       var afterQuestion = query.charAt(0) === '?' ? query.slice(1) : query;
       return result(kind, readPath(path).concat(readQuery(afterQuestion, kind, false)));
