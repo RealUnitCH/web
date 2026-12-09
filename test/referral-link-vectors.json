@@ -1,7 +1,7 @@
 {
   "version": 1,
   "rule": "docs/referral-link-rule.md",
-  "note": "Byte-identical in RealUnitCH/web and RealUnitCH/app. type link: every implementation that reads a link; web false: the website does not read the case, because it is a form only the app receives or a path the website serves no landing for (an escaped kind). type referrer: the app's install referrer reader. status is code, none or rejected; code is set only for status code; kind is invite, promo or null; it is compared for every link case and for referrer cases with status code. The website reads its own address by path and query (the edge never receives the fragment); the app reads the whole link.",
+  "note": "Byte-identical in RealUnitCH/web and RealUnitCH/app. type link: every implementation that reads a link; web false: the website does not read the case, because it is a form only the app receives, a path the website serves no landing for (an escaped kind), or a case decided by the host or port, which only the app checks (the website reads its own address by path and query and does not check the host it is served on). type referrer: the app's install referrer reader. status is code, none or rejected; code is set only for status code; kind is invite, promo or null; it is compared for every link case and for referrer cases with status code. The website reads its own address by path and query (the edge never receives the fragment); the app reads the whole link.",
   "cases": [
     {
       "id": "path-plain",
