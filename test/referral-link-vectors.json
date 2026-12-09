@@ -746,7 +746,7 @@
       "code": null
     },
     {
-      "id": "reject-escaped-tab-upper",
+      "id": "reject-escaped-newline-lowercase",
       "type": "link",
       "web": true,
       "input": "https://realunit.app/invite/AB12CD?x=%0a",

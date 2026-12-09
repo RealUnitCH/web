@@ -75,10 +75,7 @@ same pass a `%` that is not followed by two hex digits is written as `%25`, so
 `/%69nvite/AB%31CD` reads as `/invite/AB1CD`; the app receives links only in
 this form. The rule then works on the path and the query as still
 percent-encoded text, and R0 counts this form. A link nested in a query value
-is not read that way but literally (R5). After these steps, a link whose path
-or query still holds an escaped tab, newline or carriage return (`%09`, `%0A`,
-`%0D`, hex digits in any case) is `rejected`; the steps above remove these
-characters only where they stand unescaped.
+is not read that way but literally (R5). After these steps, once the kind is found (and after the size check of R0), a link whose path or query still holds an escaped tab, newline or carriage return (`%09`, `%0A`, `%0D`, hex digits in any case) is `rejected`; a path without a kind stays `none`. The steps above remove these characters only where they stand unescaped.
 
 The app receives links from the operating system as text and reads the outer
 link with exactly these steps: leading and trailing C0 control characters and
