@@ -65,7 +65,9 @@ newline are removed, `\` counts as `/` in `http(s)` links, and dot segments
 (`.`, `..`, also written `%2e`) are resolved. Then, in the path and the query
 of the outer link, every percent-escape of an unreserved character (an ASCII
 letter or digit, `-`, `.`, `_`, `~`) is replaced by that character, in one
-pass from left to right that does not look at its own result again, so
+pass from left to right that does not look at its own result again; in the
+same pass a `%` that is not followed by two hex digits is written as `%25`, so
+`%%33D` reads as `%253D` and never forms a new escape. So
 `/%69nvite/AB%31CD` reads as `/invite/AB1CD`; the app receives links only in
 this form. The rule then works on the path and the query as still
 percent-encoded text, and R0 counts this form. A link nested in a query value
