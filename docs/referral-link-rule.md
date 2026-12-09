@@ -93,12 +93,7 @@ unreserved characters are replaced as above, and the scheme and the host are
 compared in lower case. In `realunit-wallet://` and `intent://<kind>` links the
 kind stands where a host would stand; there it is compared in lower case too.
 A link whose host contains a character outside ASCII is not a RealUnit link.
-The app's link parser (Dart's `Uri`) applies these steps too, with two
-differences: it keeps spaces, tab, newline and other control characters as
-percent-escapes instead of removing them, and it reads `http:` or `https:`
-without `//` as a link with no host. Such a link can carry no code in the app
-where its raw text carries one, never a different code and never a code its raw
-text does not carry.
+The app's link parser (Dart's `Uri`) applies these steps too, but a link that holds spaces or control characters, or `http:` or `https:` not followed by exactly `//`, can read differently there: such a link can carry no code in the app where its raw text carries one, or rarely a code its raw text does not carry, but never a different code.
 
 The kind is the first path element, exactly `invite` or `promo` in lower case, because the website serves only these paths. Any other first element, `Invite` or `PROMO` included: not a referral link (`none`, no kind).
 
