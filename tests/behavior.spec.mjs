@@ -75,6 +75,52 @@ test.describe('confirm-aktionariat flow', () => {
     expect(confirmCalls).toEqual([]);
   });
 
+  test('loading a valid link sends no confirm request and shows what it would confirm', async ({
+    page,
+  }) => {
+    const confirmCalls = [];
+    await page.route(CONFIRM_ENDPOINT, (route) => {
+      confirmCalls.push(route.request().url());
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: '{"status":"confirmed"}',
+      });
+    });
+    await page.goto('/confirm-aktionariat/?email=a%40b.ch&code=C&user=U', {
+      waitUntil: 'networkidle',
+    });
+    await page.waitForTimeout(1000);
+    expect(confirmCalls).toEqual([]);
+    await expect(page.locator('#state-ready')).toBeVisible();
+    await expect(page.locator('#ready-email')).toHaveText('a@b.ch');
+    await expect(page.locator('#confirm')).toHaveText('Jetzt bestätigen');
+  });
+
+  test('the click on the button sends exactly one confirm request', async ({ page }) => {
+    const confirmCalls = [];
+    await page.route(CONFIRM_ENDPOINT, (route) => {
+      confirmCalls.push(route.request().url());
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: '{"status":"confirmed"}',
+      });
+    });
+    await page.goto('/confirm-aktionariat/?email=a%40b.ch&code=C&user=U');
+    await expect(page.locator('#state-ready')).toBeVisible();
+    // Two clicks in the same task: the second one arrives before the page has
+    // hidden the button, so only the in-flight guard can stop a second request.
+    await page.locator('#confirm').evaluate((button) => {
+      button.click();
+      button.click();
+    });
+    await expect(page.locator('#state-confirmed')).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(confirmCalls).toHaveLength(1);
+    expect(confirmCalls[0]).toContain('email=a%40b.ch');
+  });
+
   for (const state of ['confirmed', 'invalid', 'no-registration', 'unavailable']) {
     test(`?mock=${state} renders the ${state} state`, async ({ page }) => {
       await page.goto(`/confirm-aktionariat/?mock=${state}`);
@@ -95,6 +141,7 @@ test.describe('confirm-aktionariat flow', () => {
       });
     });
     await page.goto('/confirm-aktionariat/?email=a%40b.ch&code=CODE1&user=U1');
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-confirmed')).toBeVisible();
     expect(requestedUrl).toContain('https://dev.api.dfx.swiss/v1/realunit/confirm-aktionariat');
     expect(requestedUrl).toContain('email=a%40b.ch');
@@ -115,6 +162,7 @@ test.describe('confirm-aktionariat flow', () => {
       });
     });
     await page.goto('/confirm-aktionariat/?email=Mixed.Case%40Example.COM&code=CoDe1&user=Uu1');
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-confirmed')).toBeVisible();
     expect(requestedUrl).toContain('email=mixed.case%40example.com');
     expect(requestedUrl).not.toContain('Example.COM');
@@ -139,6 +187,7 @@ test.describe('confirm-aktionariat flow', () => {
     await page.goto(
       '/confirm-aktionariat/?email=a%40b.ch&code=C&user=U&address=0xAbC123&api=https%3A%2F%2Fapi.example.test',
     );
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-confirmed')).toBeVisible();
     // the extra mail-link param reaches the chosen API base...
     expect(requestedUrl).toContain('https://api.example.test/v1/realunit/confirm-aktionariat');
@@ -166,6 +215,7 @@ test.describe('confirm-aktionariat flow', () => {
     await page.goto(
       '/confirm-aktionariat/?email=first%40x.ch&code=C&user=U&address=0xAbC&email=second%40y.ch',
     );
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-confirmed')).toBeVisible();
     expect(requestedUrl).toContain('email=first%40x.ch');
     expect(requestedUrl).not.toContain('second');
@@ -175,6 +225,7 @@ test.describe('confirm-aktionariat flow', () => {
   test('a 200 response with the invalid status shows the invalid state', async ({ page }) => {
     await routeConfirm(page, { status: 200, body: { status: 'invalid' } });
     await page.goto('/confirm-aktionariat/?email=a%40b.ch&code=C&user=U');
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-invalid')).toBeVisible();
   });
 
@@ -183,12 +234,14 @@ test.describe('confirm-aktionariat flow', () => {
   }) => {
     await routeConfirm(page, { status: 200, body: { status: 'confirmed_no_registration' } });
     await page.goto('/confirm-aktionariat/?email=a%40b.ch&code=C&user=U');
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-no-registration')).toBeVisible();
   });
 
   test('a non-2xx API response shows the unavailable state', async ({ page }) => {
     await routeConfirm(page, { status: 500, body: {} });
     await page.goto('/confirm-aktionariat/?email=a%40b.ch&code=C&user=U');
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-unavailable')).toBeVisible();
   });
 
@@ -197,12 +250,14 @@ test.describe('confirm-aktionariat flow', () => {
   }) => {
     await routeConfirm(page, { status: 200, body: { status: 'weird' } });
     await page.goto('/confirm-aktionariat/?email=a%40b.ch&code=C&user=U');
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-unavailable')).toBeVisible();
   });
 
   test('a network error shows the unavailable state', async ({ page }) => {
     await page.route(CONFIRM_ENDPOINT, (route) => route.abort());
     await page.goto('/confirm-aktionariat/?email=a%40b.ch&code=C&user=U');
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-unavailable')).toBeVisible();
   });
 
@@ -218,6 +273,7 @@ test.describe('confirm-aktionariat flow', () => {
       });
     });
     await page.goto('/confirm-aktionariat/?email=a%40b.ch&code=C&user=U');
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-unavailable')).toBeVisible();
     await page.locator('#retry').click();
     await expect(page.locator('#state-confirmed')).toBeVisible();
@@ -244,6 +300,7 @@ test.describe('confirm-aktionariat flow', () => {
     await page.goto(
       '/confirm-aktionariat/?email=a%40b.ch&code=C&user=U&api=https%3A%2F%2Fapi.example.test',
     );
+    await page.locator('#confirm').click();
     await expect(page.locator('#state-confirmed')).toBeVisible();
     expect(requestedUrl).toContain('https://api.example.test/v1/realunit/confirm-aktionariat');
   });
@@ -1760,13 +1817,69 @@ test.describe('invite and promo landing', () => {
         }),
       });
     });
-    await page.goto('/invite/AB%2F12');
+    await page.goto('/invite/%41b12cd');
     await expect(page.locator('#state-ok')).toBeVisible();
-    expect(requestedUrl).toContain('/v1/realunit/referral/code/AB%2F12');
+    expect(requestedUrl).toContain('/v1/realunit/referral/code/AB12CD');
     await expect(page.locator('#ok-cta')).toHaveAttribute(
       'href',
-      'realunit-wallet://invite/AB%2F12',
+      'realunit-wallet://invite/AB12CD',
     );
+  });
+
+  test('a link the referral rule rejects is invalid and makes no lookup', async ({ page }) => {
+    // docs/referral-link-rule.md: an encoded slash, an extra path segment and
+    // two different codes are malformed or ambiguous, so nothing is guessed.
+    const calls = [];
+    await page.route(REFERRAL_CODE_ENDPOINT, (route) => {
+      calls.push(route.request().url());
+      route.fulfill({ status: 200, contentType: 'application/json', body: '{"kind":"promo"}' });
+    });
+    for (const path of [
+      '/promo/ATTK1234%2Fpromo%2FEVT1',
+      '/promo/EVT1/realunit-wallet:promo/ATTK1234',
+      '/invite/AAA111?code=BBB222',
+    ]) {
+      await page.goto(path);
+      await expect(page.locator('#state-invalid')).toBeVisible();
+      await expect(page.locator('#ok-code')).toBeHidden();
+      await expect(page.locator('meta[name="apple-itunes-app"]')).toHaveAttribute(
+        'content',
+        'app-id=6759720010',
+      );
+      await expect(page.locator('a[data-store="play"]').first()).not.toHaveAttribute(
+        'href',
+        /referrer=/,
+      );
+    }
+    expect(calls).toEqual([]);
+  });
+
+  test('an escaped kind is no landing: the 404 page, no code, no lookup', async ({ page }) => {
+    // docs/referral-link-rule.md: the website serves a landing only for the
+    // literal paths /invite, /invite/…, /promo and /promo/….
+    const calls = [];
+    await page.route(REFERRAL_CODE_ENDPOINT, (route) => {
+      calls.push(route.request().url());
+      route.fulfill({ status: 200, contentType: 'application/json', body: '{"kind":"promo"}' });
+    });
+    for (const path of ['/%70romo/EVT12', '/%69nvite/AB12CD', '/%70romo/?promo=EVT12']) {
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(404);
+      await expect(page.locator('h1')).toHaveText('Seite nicht gefunden');
+      expect(await page.content()).not.toMatch(/EVT12|AB12CD/);
+    }
+    expect(calls).toEqual([]);
+  });
+
+  test('the fragment carries no code', async ({ page }) => {
+    const calls = [];
+    await page.route(REFERRAL_CODE_ENDPOINT, (route) => {
+      calls.push(route.request().url());
+      route.fulfill({ status: 200, contentType: 'application/json', body: '{"kind":"invite"}' });
+    });
+    await page.goto('/invite#AB12CD');
+    await expect(page.locator('#state-invalid')).toBeVisible();
+    expect(calls).toEqual([]);
   });
 
   test('the invite and promo landings carry the advertising and prospectus note in every state', async ({
@@ -2062,7 +2175,7 @@ test.describe('invite and promo landing', () => {
     );
   });
 
-  test('Smart App Banner skips a foreign code= and uses a later invite=', async ({ page }) => {
+  test('Smart App Banner stays generic when code= holds a foreign link', async ({ page }) => {
     await page.route('**/invite/invite.js', (route) =>
       route.fulfill({
         status: 200,
@@ -2073,11 +2186,13 @@ test.describe('invite and promo landing', () => {
     await page.goto('/invite?code=https://example.com/foo&invite=AB12CD&mock=1');
     await expect(page.locator('meta[name="apple-itunes-app"]')).toHaveAttribute(
       'content',
-      'app-id=6759720010, app-argument=realunit-wallet://invite/AB12CD',
+      'app-id=6759720010',
     );
   });
 
-  test('Smart App Banner skips a foreign nested code= inside utm_content', async ({ page }) => {
+  test('Smart App Banner stays generic when a nested link holds a foreign code=', async ({
+    page,
+  }) => {
     await page.route('**/invite/invite.js', (route) =>
       route.fulfill({
         status: 200,
@@ -2094,7 +2209,7 @@ test.describe('invite and promo landing', () => {
     );
     await expect(page.locator('meta[name="apple-itunes-app"]')).toHaveAttribute(
       'content',
-      'app-id=6759720010, app-argument=realunit-wallet://invite/AB12CD',
+      'app-id=6759720010',
     );
   });
 
@@ -2119,7 +2234,9 @@ test.describe('invite and promo landing', () => {
     );
   });
 
-  test('Smart App Banner unwraps email link= and ios-app utm_content', async ({ page }) => {
+  test('Smart App Banner unwraps email link= but no other scheme in utm_content', async ({
+    page,
+  }) => {
     await page.route('**/invite/invite.js', (route) =>
       route.fulfill({
         status: 200,
@@ -2139,7 +2256,7 @@ test.describe('invite and promo landing', () => {
     );
     await expect(page.locator('meta[name="apple-itunes-app"]')).toHaveAttribute(
       'content',
-      'app-id=6759720010, app-argument=realunit-wallet://invite/AB12CD',
+      'app-id=6759720010',
     );
     await page.goto('/invite?link=hello&mock=1');
     await expect(page.locator('meta[name="apple-itunes-app"]')).toHaveAttribute(

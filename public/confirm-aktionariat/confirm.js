@@ -42,7 +42,7 @@
   // confirmation email always reaches this web page; the app registers the scheme
   // to re-open itself after confirmation.
 
-  var STATES = ['loading', 'confirmed', 'invalid', 'no-registration', 'unavailable'];
+  var STATES = ['ready', 'loading', 'confirmed', 'invalid', 'no-registration', 'unavailable'];
   function show(state) {
     STATES.forEach(function (s) {
       document.getElementById('state-' + s).hidden = s !== state;
@@ -65,14 +65,20 @@
     }
   }
 
+  // One confirmation at a time: a second click (or Retry) while a request is
+  // out sends nothing.
+  var inFlight = false;
+
   function confirm() {
+    if (inFlight) return;
     show('loading');
 
     // Mock hook for LOCAL preview only (?mock=confirmed|invalid|no-registration|unavailable).
-    // Never honored on the real realunit.app / dev.realunit.app hosts, so a
-    // shared prod link cannot render a spoofed confirmation screen.
+    // Honoured on the local dev hosts alone, never on a production name, a
+    // Pages alias or a preview deploy, so a shared link cannot render a
+    // spoofed confirmation screen.
     var mock = params.get('mock');
-    if (mock && !core.isRealUnitHost(host)) {
+    if (mock && core.isLocalPreviewHost(host)) {
       setTimeout(function () {
         render(mock);
       }, 400);
@@ -117,6 +123,7 @@
       controller.abort();
     }, 15000);
 
+    inFlight = true;
     fetch(url, {
       method: 'GET',
       headers: { Accept: 'application/json' },
@@ -134,14 +141,36 @@
       })
       .then(function (r) {
         clearTimeout(timeoutId);
+        inFlight = false;
         render(core.mapResult(r));
       })
       .catch(function () {
         clearTimeout(timeoutId);
+        inFlight = false;
         render('unavailable'); // network error / timeout (abort) → retryable
       });
   }
 
+  // Loading the page confirms nothing. Mail scanners and link previews open the
+  // link on their own; only the visitor's click on the button sends the
+  // request. The page first shows what the link would confirm.
+  function start() {
+    if (params.get('mock') && core.isLocalPreviewHost(host)) {
+      confirm();
+      return;
+    }
+    var email = params.get('email');
+    if (
+      !core.hasRequiredParams({ email: email, code: params.get('code'), user: params.get('user') })
+    ) {
+      show('invalid');
+      return;
+    }
+    document.getElementById('ready-email').textContent = email;
+    show('ready');
+  }
+
+  document.getElementById('confirm').addEventListener('click', confirm);
   document.getElementById('retry').addEventListener('click', confirm);
-  confirm();
+  start();
 })();

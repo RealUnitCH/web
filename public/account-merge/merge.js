@@ -220,11 +220,12 @@
 
   function start() {
     // Mock hook for LOCAL preview only (?mock=<state>, e.g. preview|confirmed|
-    // rejected|expired|invalid|unavailable|loading). Never honored on
-    // the real realunit.app / dev.realunit.app hosts, so a shared prod link
-    // cannot render a spoofed screen. The mock makes no network call.
+    // rejected|expired|invalid|unavailable|loading). Honoured on the local dev
+    // hosts alone, never on a production name, a Pages alias or a preview
+    // deploy, so a shared link cannot render a spoofed screen. The mock makes
+    // no network call.
     var mock = params.get('mock');
-    if (mock && !core.isRealUnitHost(host)) {
+    if (mock && core.isLocalPreviewHost(host)) {
       show('loading');
       setTimeout(function () {
         if (mock === 'loading') return;
