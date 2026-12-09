@@ -205,7 +205,11 @@ describe('referral link module', () => {
     expect(decodeUnreserved('%2D%2e%5F%7e%7A%5A%30')).toBe('-._~zZ0');
     // Reserved and other characters keep their escape; nothing decodes twice.
     expect(decodeUnreserved('%2F%3F%26%3D%25%20%C3%A9%7C')).toBe('%2F%3F%26%3D%25%20%C3%A9%7C');
-    expect(decodeUnreserved('%2541%%41%4')).toBe('%2541%A%4');
+    // A `%` without two hex digits after it is written as `%25` in the same
+    // pass, so it never forms a new escape with what follows.
+    expect(decodeUnreserved('%2541%%41%4')).toBe('%2541%25A%254');
+    expect(decodeUnreserved('%%33D')).toBe('%253D');
+    expect(decodeUnreserved('50%off%')).toBe('50%25off%25');
     // The kind, the key and a nested escape seen through the outer reading.
     expect(parseLanding('/%70romo/EVT%31%32', '')).toEqual(code('promo', 'EVT12'));
     expect(parseLanding('/invite', '?%69nvite=AB12CD')).toEqual(code('invite', 'AB12CD'));
@@ -213,12 +217,16 @@ describe('referral link module', () => {
     expect(parseLanding('/invite/AB%2FCD', '')).toEqual(rejected('invite'));
     // One pass: an escape built from escapes stays an escape.
     expect(parseLanding('/%%36%39nvite/AB12CD', '')).toEqual(none(null));
-    expect(parseLanding('/invite/AB12CD', '?x=' + '%%34%31'.repeat(677) + 'A')).toEqual(
+    // `%%34%31` reads as `%2541`: 3 + 1 + 1. 16 + 2 + 406 * 5 = 2048.
+    expect(parseLanding('/invite/AB12CD', '?x=AA' + '%%34%31'.repeat(406))).toEqual(
       code('invite', 'AB12CD'),
     );
-    expect(parseLanding('/invite/AB12CD', '?x=' + '%%34%31'.repeat(677) + 'AA')).toEqual(
+    expect(parseLanding('/invite/AB12CD', '?x=AAA' + '%%34%31'.repeat(406))).toEqual(
       rejected('invite'),
     );
+    // A stray `%` in a value is a `%` after decoding, no longer a decoding error.
+    expect(parseLanding('/invite', '?u=50%off')).toEqual(none('invite'));
+    expect(parseLanding('/invite', '?code=AB12CD%')).toEqual(rejected('invite'));
     // %2E is decoded but not resolved as a dot segment any more.
     expect(parseLanding('/invite/%2E%2E', '')).toEqual(rejected('invite'));
   });

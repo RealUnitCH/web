@@ -282,8 +282,10 @@ function sizeBoundaryLinks() {
     ['%7e', 1],
     ['%41%27', 4],
     ['%5F|', 4],
-    // Decoded once to `%41`, an escape that stays: 3.
-    ['%%34%31', 3],
+    // A stray `%` is written as `%25`, the escapes after it decode: `%2541`,
+    // 3 + 1 + 1, and `%25z`, 3 + 1.
+    ['%%34%31', 5],
+    ['%z', 4],
   ];
   const links = [];
   for (const target of [2047, 2048, 2049]) {

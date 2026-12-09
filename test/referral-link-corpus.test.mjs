@@ -13,7 +13,7 @@ import {
 // It is regenerated here from the generator and the current referral-link.js,
 // so a change to either that is not committed to the file fails, and the hash
 // pins the copy the app compares with.
-const CORPUS_SHA256 = '233df5ea8916e1bd503af312bac071b4abbb557caf39d59f29f1633a37193f34';
+const CORPUS_SHA256 = '6269bed8b2bf92a9177de0de7bc5d8ccf8729a10b011f515cd3a57fbc8850879';
 const raw = readFileSync(resolve(CORPUS_PATH));
 
 describe('referral link corpus', () => {

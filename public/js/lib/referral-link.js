@@ -109,9 +109,12 @@
   // R2: after the browser reading, every percent-escape of an unreserved
   // character (ASCII letter or digit, `-`, `.`, `_`, `~`) in the outer path
   // and query is replaced by that character, once, left to right; every other
-  // escape stays. `/%69nvite/AB%31CD` reads as `/invite/AB1CD`.
+  // escape stays. In the same pass a `%` without two hex digits after it is
+  // written as `%25`, so no new escape can form. `/%69nvite/AB%31CD` reads as
+  // `/invite/AB1CD`, `%%33D` as `%253D`.
   function decodeUnreserved(text) {
-    return String(text).replace(/%([0-9A-Fa-f]{2})/g, function (escape, hex) {
+    return String(text).replace(/%([0-9A-Fa-f]{2})?/g, function (escape, hex) {
+      if (!hex) return '%25';
       var character = String.fromCharCode(parseInt(hex, 16));
       return /[A-Za-z0-9._~-]/.test(character) ? character : escape;
     });
