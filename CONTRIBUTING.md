@@ -114,7 +114,8 @@ new commit of a pull request cancels its older run. The completion of Quality
 and of Screenshots starts `dfx pr guard` (`workflow_run`), so each counts
 together with that guard run: Quality (limit 3 minutes) and its guard (2) end
 by minute 5; Screenshots (7) and its guard (2, which waits at most for the
-guard of Quality) end by minute 9. Inside the Screenshots limit, the Playwright
+guard of Quality of the same event, branch and head; push and pull request
+runs of one commit have separate guard groups) end by minute 9. Inside the Screenshots limit, the Playwright
 step has a limit of 5 minutes and the report upload, which runs only after a
 failed step, one of 1 minute. Make a slow job faster instead of raising a
 limit. The deploys (5 minutes), the release pull request (4 minutes, it may

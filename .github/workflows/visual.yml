@@ -25,7 +25,8 @@ jobs:
     name: Screenshots
     runs-on: ubuntu-latest
     # Runs took at most 5 min 46 s. With the guard run its completion starts (2, after at most waiting for the
-    # guard of Quality, which ends by minute 5), the chain ends by minute 9. The Playwright step (5) and the report
+    # guard of Quality of the same event, branch and head, which ends by minute 5), the chain ends by minute 9.
+    # The Playwright step (5) and the report
     # upload (1) have limits of their own inside this one, so a failing run ends with its report within the job
     # limit; a job cut by this limit is cancelled and uploads nothing.
     timeout-minutes: 7

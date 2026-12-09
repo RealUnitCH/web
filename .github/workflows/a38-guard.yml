@@ -48,15 +48,19 @@ jobs:
     # The guard's own comments all carry a <!-- PR-GUARD: marker and must not start a run.
     # A skipped job never enters job-level concurrency; human User comments are never skipped.
     if: ${{ !(github.event_name == 'issue_comment' && github.event.comment.user.type == 'Bot' && contains(github.event.comment.body, '<!-- PR-GUARD:')) }}
-    # One group per event type and head SHA (or pull request), as in the guard's example workflow, plus the event
-    # type: a workflow_run guard then waits only behind the workflow_run guard of the other CI workflow of the same
-    # head, never behind pull_request_target, comment or dispatch runs. The sweep has a group of its own.
+    # One group per head SHA (or pull request), as in the guard's example workflow, keyed in addition by the event
+    # type and, for workflow_run, by the event and branch of the CI run that completed. A workflow_run guard then
+    # waits only behind the guard of the other CI workflow of the same run event, branch and head: never behind
+    # pull_request_target, comment or dispatch runs, and never behind the guards of the push runs when the release
+    # pull request (head develop) has pull_request runs of the same SHA, nor across develop and main. The sweep
+    # has a group of its own.
     concurrency:
-      group: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.all_open)) && format('a38-pr-guard-sweep-{0}', github.repository) || format('a38-pr-guard-event-{0}-{1}-{2}', github.repository, github.event_name, github.event.workflow_run.head_sha || github.event.pull_request.head.sha || github.event.issue.number || github.event.inputs.pr || github.run_id) }}
+      group: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.all_open)) && format('a38-pr-guard-sweep-{0}', github.repository) || format('a38-pr-guard-event-{0}-{1}-{2}-{3}-{4}', github.repository, github.event_name, github.event.workflow_run.event, github.event.workflow_run.head_branch, github.event.workflow_run.head_sha || github.event.pull_request.head.sha || github.event.issue.number || github.event.inputs.pr || github.run_id) }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
     # 2 minutes for one pull request (runs took at most 75 s). Chain from a push: Quality (3) and its guard (2) end
-    # by minute 5; Screenshots (7) and its guard (2, waiting at most for that guard) end by minute 9. Only the
+    # by minute 5; Screenshots (7) and its guard (2, waiting at most for the guard of Quality of the same run
+    # event, branch and head, which ends by minute 5) end by minute 9. Only the
     # scheduled or dispatched sweep of all open pull requests may take longer; it runs for no pull request or push.
     timeout-minutes: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.all_open)) && 45 || 2 }}
     steps:
