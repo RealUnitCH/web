@@ -17,6 +17,11 @@ concurrency:
 jobs:
   deploy:
     name: wrangler pages deploy
+    # Production is published from main alone, also when the workflow is started
+    # by hand: a run from any other ref skips this job. The environment is where
+    # a branch policy and the deploy secrets belong.
+    if: github.ref == 'refs/heads/main'
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

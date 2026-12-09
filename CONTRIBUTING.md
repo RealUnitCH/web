@@ -27,7 +27,12 @@ This repo is the **realunit.app** website — public, static. See the
   `/js/invite-banner.js` / `invite.js` run, so `functions/_middleware.js`
   (repo-root `functions/`, picked up by `wrangler pages deploy public`) and
   `scripts/dev-server.mjs` inject those from the request URL (www folded onto
-  the apex). The campaign code is in `og:title` / `twitter:title` /
+  the apex). The code comes from the request path and query, read with the
+  shared referral link rule ([docs/referral-link-rule.md](docs/referral-link-rule.md)),
+  which `public/js/lib/referral-link.js` implements once for the page and the
+  Function alike; a link without a code or a rejected one gets the generic
+  tags. Change the rule only together with its text, the shared vectors and the
+  app. The campaign code is in `og:title` / `twitter:title` /
   `og:description` / `og:image:alt` / `twitter:image:alt`; `?lang=en` sets English title/description/alt and `og:locale`;
   invitee names wait for lookup JS. The committed
   `public/invite` and `public/promo` HTML stay generic (`app-id` only, og:url /
@@ -173,8 +178,10 @@ The shipped page scripts (`public/platform.js`,
 `public/confirm-aktionariat/confirm.js`) are classic, DOM-coupled IIFEs. Rather
 than chase 100% coverage through the DOM, the **pure** logic — platform
 detection, language resolution, API-base derivation, response→state mapping, and
-the i18n copy — is extracted into `public/js/lib/` (side-effect free, exposed on
-a `window.*` global) and unit-tested to 100% with Vitest + jsdom. Everything else
+the i18n copy, and the referral link rule — is extracted into `public/js/lib/`
+(side-effect free, exposed on a global) and unit-tested to 100% with Vitest +
+jsdom. `referral-link.js` is also imported by `functions/lib/itunes-banner.js`,
+so the Pages Function runs the very file the browser loads. Everything else
 is covered end-to-end by the Playwright functional suite
 (`tests/behavior.spec.mjs`).
 

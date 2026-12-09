@@ -17,6 +17,11 @@ concurrency:
 jobs:
   deploy:
     name: wrangler pages deploy
+    # The dev site is published from develop alone, also when the workflow is
+    # started by hand: a run from any other ref skips this job. The environment
+    # is where a branch policy and the deploy secrets belong.
+    if: github.ref == 'refs/heads/develop'
+    environment: development
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

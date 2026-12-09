@@ -1,3 +1,4 @@
+import '../public/js/lib/referral-link.js';
 import '../public/js/lib/invite-core.js';
 import { describe, expect, test } from 'vitest';
 import {
@@ -37,322 +38,74 @@ describe('shouldRewriteItunesBanner', () => {
     expect(shouldRewriteItunesBanner('/js/invite-banner.js')).toBe(false);
     expect(shouldRewriteItunesBanner('/')).toBe(false);
     expect(shouldRewriteItunesBanner('/.well-known/apple-app-site-association')).toBe(false);
-  });
-});
-
-describe('the asset-suffix rule', () => {
-  test('the two questions about a file-looking segment give the same answer', () => {
-    // They used to be asked with two different sets: the gate carried
-    // jpg|jpeg|webp|ico|txt|xml that the parser lacked, the parser carried html
-    // that the gate lacked. So /invite/AB.HTML passed the gate and then lost
-    // its code, and /invite/AB.JSON never reached the gate. For the two-segment
-    // shape a shared link has, the answer has to be the same on both sides.
-    const suffixes = [
-      'js',
-      'css',
-      'map',
-      'png',
-      'svg',
-      'json',
-      'jpg',
-      'jpeg',
-      'webp',
-      'ico',
-      'txt',
-      'xml',
-    ];
-    // Asked as one question, so a suffix that moves to one side and not the
-    // other fails here rather than in production. The sweep is a list of its
-    // own, not the rule's: it catches a divergence on what it enumerates, and
-    // a suffix neither side knows is nobody's disagreement. `html` is in the sweep too: the two
-    // have to agree on it as well, and they agree that it is a code.
-    //
-    // Two segments, which is the shape a shared link has. Deeper paths are a
-    // different question by design — the gate reads the whole path, so
-    // /invite/AB12CD/logo.png is an asset request, while the parser reads the
-    // code segment and still finds AB12CD there.
-    const owns = (path) => shouldRewriteItunesBanner(path);
-    const reads = (path) => parseLandingFromUrl(`https://realunit.app${path}`).code !== null;
-    for (const suffix of [...suffixes, 'html', 'pdf', 'HTML', 'JsOn']) {
-      const path = `/invite/AB12CD.${suffix}`;
-      expect([suffix, owns(path)]).toEqual([suffix, reads(path)]);
-    }
-    for (const suffix of suffixes) {
-      const path = `/invite/AB12CD.${suffix.toUpperCase()}`;
-      expect([suffix, shouldRewriteItunesBanner(path)]).toEqual([suffix, false]);
-      expect([suffix, parseLandingFromUrl(`https://realunit.app${path}`)]).toEqual([
-        suffix,
-        { kind: 'invite', code: null },
-      ]);
-    }
-    // And a suffix this rule does not call an asset is a code like any other,
-    // on both sides — otherwise the case would pass on a rule that swallowed
-    // every dot.
-    expect(shouldRewriteItunesBanner('/invite/AB12CD.PDF')).toBe(true);
-    expect(parseLandingFromUrl('https://realunit.app/invite/AB12CD.PDF')).toEqual({
-      kind: 'invite',
-      code: 'AB12CD.PDF',
-    });
-    // html is not in the list, so a code that happens to end in it stays a
-    // code. The shell needs no help from the list: parseLandingFromUrl names
-    // index.html outright, which is why it still reads as no code at all.
-    expect(shouldRewriteItunesBanner('/invite/index.html')).toBe(true);
-    expect(parseLandingFromUrl('https://realunit.app/invite/index.html')).toEqual({
-      kind: 'invite',
-      code: null,
-    });
-    expect(shouldRewriteItunesBanner('/invite/AB12CD.HTML')).toBe(true);
-    expect(parseLandingFromUrl('https://realunit.app/invite/AB12CD.HTML')).toEqual({
-      kind: 'invite',
-      code: 'AB12CD.HTML',
-    });
-    // And the deeper path the two answer differently, on purpose: an asset
-    // request the pass does not own, whose code segment is still a code.
-    expect(shouldRewriteItunesBanner('/invite/AB12CD/logo.png')).toBe(false);
-    expect(parseLandingFromUrl('https://realunit.app/invite/AB12CD/logo.png')).toEqual({
-      kind: 'invite',
-      code: 'AB12CD',
-    });
+    // Only the literal paths are landings: no escaped kind, no other case,
+    // no longer first element.
+    expect(shouldRewriteItunesBanner('/%69nvite/AB12CD')).toBe(false);
+    expect(shouldRewriteItunesBanner('/%70romo')).toBe(false);
+    expect(shouldRewriteItunesBanner('/Invite/AB12CD')).toBe(false);
+    expect(shouldRewriteItunesBanner('/invites')).toBe(false);
+    expect(shouldRewriteItunesBanner('/promo')).toBe(true);
+    expect(shouldRewriteItunesBanner(undefined)).toBe(false);
   });
 });
 
 describe('parseLandingFromUrl', () => {
-  test('path, query, hash, and nested URL', () => {
+  // Every case of the shared rule runs in test/referral-link-vectors.test.mjs;
+  // these pin how the edge hands the request URL to it.
+  test('reads the landing through the shared referral link rule', () => {
     expect(parseLandingFromUrl('https://realunit.app/invite/AB12CD')).toEqual({
       kind: 'invite',
+      status: 'code',
       code: 'AB12CD',
     });
-    expect(parseLandingFromUrl('https://realunit.app/invite/ab12cd')).toEqual({
-      kind: 'invite',
-      code: 'AB12CD',
-    });
-    expect(parseLandingFromUrl('https://www.realunit.app/promo/EVT1')).toEqual({
+    expect(parseLandingFromUrl('/promo?promo=EVT12&mock=1')).toEqual({
       kind: 'promo',
-      code: 'EVT1',
+      status: 'code',
+      code: 'EVT12',
     });
-    expect(parseLandingFromUrl('https://realunit.app/invite?code=AB12CD')).toEqual({
-      kind: 'invite',
-      code: 'AB12CD',
-    });
-    expect(
-      parseLandingFromUrl('https://realunit.app/invite?code=https://example.com&invite=AB12CD'),
-    ).toEqual({ kind: 'invite', code: 'AB12CD' });
-    expect(
-      parseLandingFromUrl(
-        'https://realunit.app/invite?utm_content=' +
-          encodeURIComponent('https://realunit.app/invite?code=https://example.com&invite=AB12CD'),
-      ),
-    ).toEqual({ kind: 'invite', code: 'AB12CD' });
-    expect(
-      parseLandingFromUrl(
-        'https://realunit.app/invite?utm_content=' +
-          encodeURIComponent('code=https://example.com&invite=AB12CD'),
-      ),
-    ).toEqual({ kind: 'invite', code: 'AB12CD' });
-    expect(
-      parseLandingFromUrl(
-        'https://realunit.app/invite?referrer=' +
-          encodeURIComponent('invite=https://example.com&promo=EVT1'),
-      ),
-    ).toEqual({ kind: 'invite', code: 'EVT1' });
-    expect(parseLandingFromUrl('https://realunit.app/promo?code=&promo=EVT1')).toEqual({
-      kind: 'promo',
-      code: 'EVT1',
-    });
-    expect(parseLandingFromUrl('https://realunit.app/invite?utm_content=invite%3DAB12CD')).toEqual({
-      kind: 'invite',
-      code: 'AB12CD',
-    });
-    expect(
-      parseLandingFromUrl(
-        'https://realunit.app/invite?utm_source=google-play&utm_content=https://realunit.app/invite/AB12CD',
-      ),
-    ).toEqual({ kind: 'invite', code: 'AB12CD' });
-    expect(
-      parseLandingFromUrl(
-        'https://realunit.app/invite?utm_content=' +
-          encodeURIComponent('https://realunit.app/invite?code=AB12CD'),
-      ),
-    ).toEqual({ kind: 'invite', code: 'AB12CD' });
-    expect(
-      parseLandingFromUrl('https://realunit.app/invite?utm_content=realunit.app/invite/AB12CD'),
-    ).toEqual({ kind: 'invite', code: 'AB12CD' });
-    expect(parseLandingFromUrl('https://realunit.app/invite?utm_content=/invite/AB12CD')).toEqual({
-      kind: 'invite',
-      code: 'AB12CD',
-    });
-    expect(parseLandingFromUrl('https://realunit.app/invite?code=invite%2FAB%252F12')).toEqual({
-      kind: 'invite',
-      code: 'AB/12',
-    });
-    expect(parseLandingFromUrl('https://realunit.app/invite?code=%2Finvite%2FAB12CD')).toEqual({
-      kind: 'invite',
-      code: 'AB12CD',
-    });
-    expect(
-      parseLandingFromUrl(
-        'https://realunit.app/invite?utm_content=android-app://swiss.realunit.app/https/realunit.app/invite/AB12CD',
-      ),
-    ).toEqual({ kind: 'invite', code: 'AB12CD' });
-    expect(parseLandingFromUrl('https://realunit.app/promo?referrer=promo%3DEVT1')).toEqual({
-      kind: 'promo',
-      code: 'EVT1',
-    });
-    expect(parseLandingFromUrl('https://realunit.app/invite?utm_content=summer-sale')).toEqual({
-      kind: 'invite',
-      code: null,
-    });
-    expect(
-      parseLandingFromUrl(
-        'https://realunit.app/invite?utm_content=summer-sale&u=https://realunit.app/invite/AB12CD',
-      ),
-    ).toEqual({ kind: 'invite', code: 'AB12CD' });
-    expect(
-      parseLandingFromUrl(
-        'https://realunit.app/invite?utm_content=summer-sale&link=https://realunit.app/invite/AB12CD',
-      ),
-    ).toEqual({ kind: 'invite', code: 'AB12CD' });
-    expect(
-      parseLandingFromUrl('https://realunit.app/invite?u=https://realunit.app/invite/AB12CD'),
-    ).toEqual({ kind: 'invite', code: 'AB12CD' });
-    expect(
-      parseLandingFromUrl('https://realunit.app/invite?q=https://realunit.app/invite/AB12CD'),
-    ).toEqual({ kind: 'invite', code: 'AB12CD' });
-    expect(
-      parseLandingFromUrl('https://realunit.app/invite?url=https://realunit.app/invite/AB12CD'),
-    ).toEqual({ kind: 'invite', code: 'AB12CD' });
-    expect(parseLandingFromUrl('https://realunit.app/invite?u=hello')).toEqual({
-      kind: 'invite',
-      code: null,
-    });
-    expect(
-      parseLandingFromUrl('https://realunit.app/invite?link=https://realunit.app/invite/AB12CD'),
-    ).toEqual({ kind: 'invite', code: 'AB12CD' });
-    expect(parseLandingFromUrl('https://realunit.app/invite?link=hello')).toEqual({
-      kind: 'invite',
-      code: null,
-    });
-    expect(
-      parseLandingFromUrl(
-        'https://realunit.app/invite?utm_content=ios-app://6759720010/invite/AB12CD',
-      ),
-    ).toEqual({ kind: 'invite', code: 'AB12CD' });
-    expect(
-      parseLandingFromUrl(
-        'https://realunit.app/invite?utm_content=ios-app://6759720010/realunit-wallet/promo/EVT1',
-      ),
-    ).toEqual({ kind: 'invite', code: 'EVT1' });
-    expect(
-      parseLandingFromUrl('https://realunit.app/invite?utm_content=https://example.com/campaign'),
-    ).toEqual({ kind: 'invite', code: null });
-    expect(
-      parseLandingFromUrl('https://realunit.app/invite?u=https://example.com/invite/AB12CD'),
-    ).toEqual({ kind: 'invite', code: null });
-    expect(parseLandingFromUrl('https://realunit.app/invite?code=https://example.com/foo')).toEqual(
-      { kind: 'invite', code: null },
-    );
-    expect(
-      parseLandingFromUrl(
-        'https://realunit.app/invite?utm_content=' +
-          encodeURIComponent(
-            'https://urldefense.proofpoint.com/v2/url?u=https-3A__realunit.app_invite_AB12CD&d=Dw',
-          ),
-      ),
-    ).toEqual({ kind: 'invite', code: 'AB12CD' });
-    expect(
-      parseLandingFromUrl(
-        'https://realunit.app/invite?url=' +
-          encodeURIComponent(
-            'https://nam12.safelinks.protection.outlook.com/?url=https%3A%2F%2Frealunit.app%2Finvite%2FAB12CD&data=05',
-          ),
-      ),
-    ).toEqual({ kind: 'invite', code: 'AB12CD' });
-    expect(
-      parseLandingFromUrl(
-        'https://realunit.app/invite?utm_content=https://www.google.com/amp/s/realunit.app/invite/AB12CD',
-      ),
-    ).toEqual({ kind: 'invite', code: 'AB12CD' });
-    expect(
-      parseLandingFromUrl(
-        'https://realunit.app/promo?q=' +
-          encodeURIComponent(
-            'https://r.search.yahoo.com/_ylt=x/RU=https%3A%2F%2Frealunit.app%2Fpromo%2FEVT1/RK=2',
-          ),
-      ),
-    ).toEqual({ kind: 'promo', code: 'EVT1' });
-    expect(parseLandingFromUrl('https://realunit.app/invite/AB12CD?utm_content=OTHER')).toEqual({
-      kind: 'invite',
-      code: 'AB12CD',
-    });
-    expect(parseLandingFromUrl('https://realunit.app/invite#AB12CD')).toEqual({
-      kind: 'invite',
-      code: 'AB12CD',
-    });
-    expect(
-      parseLandingFromUrl(
-        'https://realunit.app/invite/' + encodeURIComponent('https://realunit.app/promo/EVT1'),
-      ),
-    ).toEqual({ kind: 'invite', code: 'EVT1' });
     expect(parseLandingFromUrl('https://realunit.app/invite')).toEqual({
       kind: 'invite',
+      status: 'none',
       code: null,
     });
-    expect(parseLandingFromUrl('https://realunit.app/invite/index.html')).toEqual({
-      kind: 'invite',
-      code: null,
-    });
-    expect(parseLandingFromUrl('/invite/AB12CD?mock=1')).toEqual({
-      kind: 'invite',
-      code: 'AB12CD',
-    });
-    expect(parseLandingFromUrl('https://realunit.app/invite/%')).toEqual({
-      kind: 'invite',
-      code: '%',
-    });
-    const long = 'A'.repeat(300);
-    expect(parseLandingFromUrl('https://realunit.app/invite/' + long).code).toHaveLength(32);
-    expect(parseLandingFromUrl('https://realunit.app/invite/AB12CD!')).toEqual({
-      kind: 'invite',
-      code: 'AB12CD',
-    });
-    expect(parseLandingFromUrl('https://realunit.app/invite/AB12CD!?')).toEqual({
-      kind: 'invite',
-      code: 'AB12CD',
-    });
-    expect(parseLandingFromUrl('https://realunit.app/promo/EVT1.')).toEqual({
+    expect(parseLandingFromUrl('https://realunit.app/promo/ATTK1234%2Fpromo%2FEVT1')).toEqual({
       kind: 'promo',
-      code: 'EVT1',
-    });
-    expect(parseLandingFromUrl('https://realunit.app/invite/AB\u200B12CD')).toEqual({
-      kind: 'invite',
-      code: 'AB12CD',
-    });
-    expect(parseLandingFromUrl('https://realunit.app/invite/AB%E2%80%8B12CD')).toEqual({
-      kind: 'invite',
-      code: 'AB12CD',
-    });
-    expect(parseLandingFromUrl('https://realunit.app/invite/ＡＢ１２ＣＤ')).toEqual({
-      kind: 'invite',
-      code: 'AB12CD',
-    });
-    expect(
-      parseLandingFromUrl(
-        'https://realunit.app/invite/%EF%BC%A1%EF%BC%A2%EF%BC%91%EF%BC%92%EF%BC%A3%EF%BC%A4',
-      ),
-    ).toEqual({
-      kind: 'invite',
-      code: 'AB12CD',
-    });
-    expect(parseLandingFromUrl('https://realunit.app/promo/\uFEFFEVT1')).toEqual({
-      kind: 'promo',
-      code: 'EVT1',
-    });
-    expect(parseLandingFromUrl('https://realunit.app/invite/!')).toEqual({
-      kind: 'invite',
+      status: 'rejected',
       code: null,
     });
     expect(parseLandingFromUrl('https://realunit.app/')).toBeNull();
     expect(parseLandingFromUrl('http://[')).toBeNull();
+  });
+
+  test('the fragment never carries a code', () => {
+    expect(parseLandingFromUrl('https://realunit.app/invite#AB12CD')).toEqual({
+      kind: 'invite',
+      status: 'none',
+      code: null,
+    });
+    expect(parseLandingFromUrl('https://realunit.app/invite#code=AB12CD')).toEqual({
+      kind: 'invite',
+      status: 'none',
+      code: null,
+    });
+  });
+
+  test('a file-looking segment is never a code, and the gate leaves assets alone', () => {
+    for (const suffix of ['js', 'css', 'png', 'json', 'html', 'pdf', 'HTML']) {
+      const path = `/invite/AB12CD.${suffix}`;
+      expect([suffix, parseLandingFromUrl(`https://realunit.app${path}`).code]).toEqual([
+        suffix,
+        null,
+      ]);
+    }
+    expect(shouldRewriteItunesBanner('/invite/AB12CD.PNG')).toBe(false);
+    expect(shouldRewriteItunesBanner('/invite/AB12CD/logo.png')).toBe(false);
+    expect(shouldRewriteItunesBanner('/invite/index.html')).toBe(true);
+    expect(parseLandingFromUrl('https://realunit.app/invite/index.html')).toEqual({
+      kind: 'invite',
+      status: 'none',
+      code: null,
+    });
   });
 });
 
@@ -375,10 +128,10 @@ describe('injectItunesBannerFromRequestUrl', () => {
   test('matches invite-core for canonical invite and promo URLs', () => {
     const core = window.RealUnitInvite;
     const invite = injectItunesBannerFromRequestUrl(META, 'https://realunit.app/invite/AB12CD');
-    expect(invite).toContain(core.injectItunesBannerHtml(META, '/invite/AB12CD', '', ''));
+    expect(invite).toContain(core.injectItunesBannerHtml(META, '/invite/AB12CD', ''));
     expect(invite).toContain('app-argument=realunit-wallet://invite/AB12CD');
     const promo = injectItunesBannerFromRequestUrl(META, 'https://dev.realunit.app/promo/EVT1');
-    expect(promo).toContain(core.injectItunesBannerHtml(META, '/promo/EVT1', '', ''));
+    expect(promo).toContain(core.injectItunesBannerHtml(META, '/promo/EVT1', ''));
     expect(promo).toContain('app-argument=realunit-wallet://promo/EVT1');
     const bare = injectItunesBannerFromRequestUrl(META, 'https://realunit.app/invite');
     expect(bare).toContain('content="app-id=' + APP_STORE_ID + '"');
@@ -590,17 +343,18 @@ describe('referral code injection hardening', () => {
     '<meta property="og:title" content="old">' +
     '<meta name="twitter:title" content="old"></head><body></body></html>';
 
-  test('a reflected code is HTML-escaped, not injected', () => {
+  test('markup in a request URL is no code and never reaches the page', () => {
+    // The rule only lets [A-Z0-9_-] through, so such a link is served with
+    // the generic tags; the escaping below stays as a second line of defence.
     const out = injectLandingFromRequestUrl(
       base,
       'https://realunit.app/invite/AB"><svg onload=alert(1)>',
     );
-    // The dangerous characters are neutralised (escaped in text sinks,
-    // percent-encoded in URL sinks); the raw injection fragment never appears.
     expect(out).not.toContain('<svg');
     expect(out).not.toContain('onload=');
     expect(out).not.toContain('AB">');
-    expect(out).toContain('AB&quot;&gt;&lt;');
+    expect(out).not.toContain('AB&quot;');
+    expect(out).toContain('<meta property="og:title" content="old">');
   });
 
   test('injectShareTitleHtml escapes a raw code and never breaks the attribute', () => {
@@ -764,12 +518,5 @@ describe('paths the 100% gate now covers on the function module', () => {
     expect(parseLangFromUrl('http://[')).toBeNull();
     expect(parseLangFromUrl('https://realunit.app/invite/AB12CD?lang=fr')).toBeNull();
     expect(parseLangFromUrl('https://realunit.app/invite/AB12CD?lang=en')).toBe('en');
-  });
-
-  test('a landing code carried only in the fragment is still found', () => {
-    expect(parseLandingFromUrl('https://realunit.app/invite#code=AB12CD')).toEqual({
-      kind: 'invite',
-      code: 'AB12CD',
-    });
   });
 });

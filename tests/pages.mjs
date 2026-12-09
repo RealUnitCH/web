@@ -36,7 +36,8 @@ export const PROJECTS = ['desktop-chromium', 'tablet-chromium', 'mobile-safari']
 //              override before the page scripts run, so platform.js sets
 //              html[data-platform] deterministically regardless of the device
 //   waitFor  — optional state to wait for before the shot. Confirm uses
-//              'confirmed' | 'invalid' | 'no-registration' | 'unavailable'; merge
+//              'ready' | 'confirmed' | 'invalid' | 'no-registration' |
+//              'unavailable'; merge
 //              uses 'preview' | 'confirmed' | 'already-completed' |
 //              'rejected' | 'used' | 'expired' | 'changed' | 'invalid' |
 //              'unavailable'. Pay locations use 'places' | 'empty' | 'error'.
@@ -62,6 +63,20 @@ export const VIEWS = [
   // Confirm-page language is pinned explicitly per view: the page's default
   // follows navigator.language (Playwright's default locale is en-US), so the DE
   // and EN views set ?lang= to snapshot each language deterministically.
+  // Confirm — a valid link before the click: what it confirms and the button.
+  // No ?mock: the page sends nothing until the button is clicked.
+  {
+    slug: 'confirm-ready',
+    path: '/confirm-aktionariat/?email=anna.muster%40example.com&code=C&user=U&lang=de',
+    waitFor: 'ready',
+    projects: ['desktop-chromium', 'tablet-chromium', 'mobile-safari'],
+  },
+  {
+    slug: 'confirm-ready-en',
+    path: '/confirm-aktionariat/?email=anna.muster%40example.com&code=C&user=U&lang=en',
+    waitFor: 'ready',
+    projects: ['desktop-chromium'],
+  },
   // Confirm — confirmed state, German, desktop copy ("return on your phone").
   {
     slug: 'confirm-confirmed',
