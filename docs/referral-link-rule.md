@@ -59,8 +59,9 @@ with the same rule (the `#Intent;…` fragment is ignored):
 The landing reads its own address by path and query; the serving host is not
 checked there. The website serves a landing only for the literal paths
 `/invite`, `/invite/…`, `/promo` and `/promo/…`; any other path, an escaped
-kind such as `/%69nvite/…` included, gets the site's 404 page and shows no
-code.
+kind such as `/%69nvite/…` included, shows no code: the page makes no lookup
+and no served tag carries a code (the site answers with its 404 page where the
+platform routes such a path to it).
 
 The outer link is first read the way a browser reads a URL (WHATWG URL standard),
 because the landing and the preview only ever see that form: ASCII tab and
