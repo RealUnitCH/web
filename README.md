@@ -24,10 +24,12 @@ uploaded to Cloudflare Pages.
   «Jetzt bestätigen», so a mail scanner or link preview cannot confirm on its own.
   «Erneut versuchen» sends it again after a failure.
 - `public/pay/` and `public/pay/en/` — published OpenCryptoPay places for
-  Ethereum and ZCHF (DE/EN). The published list omits supports, and those places
-  stay on the map. A present supports list must contain Ethereum and ZCHF exactly.
-  The map is the OpenFreeMap Liberty street map (same-origin MapLibre), with one red pin per shop.
-  The shop name appears for the selected pin, not as a list of stores.
+  Ethereum and ZCHF (DE/EN). A missing or empty supports list means "not stated" (the API
+  already filters the request by Ethereum and ZCHF), and those places stay on the map. A
+  non-empty supports list must contain Ethereum and ZCHF exactly.
+  The map is the OpenFreeMap Liberty street map (same-origin MapLibre), with one red pin per shop,
+  labelled with the shop name and address. The shop name and address appear for the selected
+  pin, not as a list of stores.
   Under the map the page states that each payment sells REALU and pays with ZCHF,
   not with the shares. The landing page does not link here.
 - `public/invite/` and `public/promo/` — referral and campaign landings; look up
