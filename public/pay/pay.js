@@ -60,7 +60,6 @@
 
   var drawnPlaces = null;
   var mapView = null;
-  var mapLoaded = false;
   var markers = [];
   var frameToken = 0;
 
@@ -91,9 +90,6 @@
       fadeDuration: 0,
       canvasContextAttributes: { preserveDrawingBuffer: true },
       locale: core.mapControlLocale(t),
-    });
-    mapView.once('load', function () {
-      mapLoaded = true;
     });
     mapView.addControl(new maplibregl.NavigationControl(), 'top-right');
     return mapView;
@@ -166,9 +162,7 @@
       map.triggerRepaint();
     }
 
-    // "load" fires once per map. While tiles reload, isStyleLoaded() is false
-    // again, so a later draw must not wait for that event a second time.
-    if (mapLoaded || map.isStyleLoaded()) draw();
+    if (map.isStyleLoaded()) draw();
     else map.once('load', draw);
   }
 

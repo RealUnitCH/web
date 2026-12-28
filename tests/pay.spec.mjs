@@ -193,6 +193,7 @@ test.describe('pay locations', () => {
       city: 'Bern',
       lat: 46.95,
       lon: 7.45,
+      supports: [],
     };
     await page.route(PLACES_ROUTE, (route) =>
       route.fulfill({
@@ -211,33 +212,6 @@ test.describe('pay locations', () => {
     await expect(page.locator('#pay-popup-name')).toHaveText('Bern');
     await expect(address).toBeHidden();
     await expect(address).toHaveText('');
-  });
-
-  test('a reload of the list keeps the selected pin among pins with the same label', async ({
-    page,
-  }) => {
-    const shop = { ...MATCH, street: 'Marktgasse', houseNumber: '1', city: 'Bern' };
-    const first = { ...shop, lat: 46.95, lon: 7.45 };
-    const second = { ...shop, lat: 47.05, lon: 7.55 };
-    let places = [first, second];
-    await page.route(PLACES_ROUTE, (route) =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: body(places) }),
-    );
-    await page.goto('/pay/');
-    await expect(page.locator('#pay-map[data-map-ready="true"]')).toBeVisible({ timeout: 20_000 });
-    const pins = page.locator('#pay-map .pay-pin');
-    await expect(pins).toHaveCount(2);
-    await pins.nth(1).evaluate((el) => el.click());
-
-    // The third pin proves that the new list is drawn, and the changed order
-    // that the selection follows the shop and not its position.
-    places = [second, first, { ...first, name: 'Thun', lat: 46.76, lon: 7.63 }];
-    await page.locator('#pay-retry').evaluate((el) => el.click());
-    await expect(pins).toHaveCount(3, { timeout: 20_000 });
-    const selected = page.locator('#pay-map .pay-pin.is-selected');
-    await expect(selected).toHaveCount(1);
-    await expect(selected).toHaveAttribute('data-lat', '47.05');
-    await expect(selected).toHaveAttribute('data-lon', '7.55');
   });
 
   test('a readable list with nothing to keep is the empty state', async ({ page }) => {

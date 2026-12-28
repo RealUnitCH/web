@@ -16,6 +16,7 @@
       "postalCode": "9495",
       "city": "Triesen",
       "country": "LI",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -34,6 +35,7 @@
       "postalCode": "9658",
       "city": "Wildhaus",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -52,6 +54,7 @@
       "postalCode": "9656",
       "city": "Alt St. Johann",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -70,6 +73,7 @@
       "postalCode": "9642",
       "city": "Ebnat-Kappel",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -88,6 +92,7 @@
       "postalCode": "9606",
       "city": "Bütschwil",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -106,6 +111,7 @@
       "postalCode": "9552",
       "city": "Lenggenwil",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -124,6 +130,7 @@
       "postalCode": "9536",
       "city": "Schwarzenbach",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -142,6 +149,7 @@
       "postalCode": "9527",
       "city": "Niederhelfenschwil",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -160,6 +168,7 @@
       "postalCode": "9512",
       "city": "Rossrüti",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -178,6 +187,7 @@
       "postalCode": "9494",
       "city": "Schaan",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -196,6 +206,7 @@
       "postalCode": "9492",
       "city": "Eschen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -214,6 +225,7 @@
       "postalCode": "9485",
       "city": "Nendeln",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -232,6 +244,7 @@
       "postalCode": "9450",
       "city": "Altstätten",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -250,6 +263,7 @@
       "postalCode": "9435",
       "city": "Heerbrugg",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -268,6 +282,7 @@
       "postalCode": "9403",
       "city": "Goldach",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -286,6 +301,7 @@
       "postalCode": "9320",
       "city": "Arbon",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -304,6 +320,7 @@
       "postalCode": "9312",
       "city": "Häggenschwil",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -322,6 +339,7 @@
       "postalCode": "9302",
       "city": "Kloten",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -340,6 +358,7 @@
       "postalCode": "9245",
       "city": "Oberbüren",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -358,6 +377,7 @@
       "postalCode": "9215",
       "city": "Schönenberg an der Thur",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -376,6 +396,7 @@
       "postalCode": "9212",
       "city": "Arnegg",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -394,6 +415,7 @@
       "postalCode": "9204",
       "city": "Andwil",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -412,6 +434,7 @@
       "postalCode": "9100",
       "city": "Herisau",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -430,6 +453,7 @@
       "postalCode": "9056",
       "city": "Gais",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -448,6 +472,7 @@
       "postalCode": "9053",
       "city": "Teufen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -466,6 +491,7 @@
       "postalCode": "9050",
       "city": "Appenzell",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -484,6 +510,7 @@
       "postalCode": "9044",
       "city": "Wald",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -502,6 +529,7 @@
       "postalCode": "9043",
       "city": "Trogen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -520,6 +548,7 @@
       "postalCode": "9042",
       "city": "Speicher",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -538,6 +567,7 @@
       "postalCode": "9035",
       "city": "Grub",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -556,6 +586,7 @@
       "postalCode": "9032",
       "city": "Engelburg",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -574,6 +605,7 @@
       "postalCode": "9030",
       "city": "Abtwil",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -592,6 +624,7 @@
       "postalCode": "9015",
       "city": "St. Gallen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -610,6 +643,7 @@
       "postalCode": "9014",
       "city": "St. Gallen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -628,6 +662,7 @@
       "postalCode": "8957",
       "city": "Spreitenbach",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -646,6 +681,7 @@
       "postalCode": "8952",
       "city": "Schlieren",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -664,6 +700,7 @@
       "postalCode": "8932",
       "city": "Mettmenstetten",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -682,6 +719,7 @@
       "postalCode": "8910",
       "city": "Affoltern am Albis",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -700,6 +738,7 @@
       "postalCode": "8906",
       "city": "Bonstetten",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -718,6 +757,7 @@
       "postalCode": "8902",
       "city": "Urdorf",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -736,6 +776,7 @@
       "postalCode": "8888",
       "city": "Heiligkreuz",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -754,6 +795,7 @@
       "postalCode": "8882",
       "city": "Unterterzen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -772,6 +814,7 @@
       "postalCode": "8877",
       "city": "Murg",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -790,6 +833,7 @@
       "postalCode": "8873",
       "city": "Amden",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -808,6 +852,7 @@
       "postalCode": "8872",
       "city": "Weesen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -826,6 +871,7 @@
       "postalCode": "8855",
       "city": "Wangen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -844,6 +890,7 @@
       "postalCode": "8853",
       "city": "Lachen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -862,6 +909,7 @@
       "postalCode": "8852",
       "city": "Altendorf",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -880,6 +928,7 @@
       "postalCode": "8834",
       "city": "Schindellegi",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -898,6 +947,7 @@
       "postalCode": "8810",
       "city": "Horgen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -916,6 +966,7 @@
       "postalCode": "8807",
       "city": "Freienbach",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -934,6 +985,7 @@
       "postalCode": "8805",
       "city": "Richterswil",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -952,6 +1004,7 @@
       "postalCode": "8753",
       "city": "Mollis",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -970,6 +1023,7 @@
       "postalCode": "8750",
       "city": "Glarus",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -988,6 +1042,7 @@
       "postalCode": "8718",
       "city": "Schänis",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1006,6 +1061,7 @@
       "postalCode": "8717",
       "city": "Benken SG",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1024,6 +1080,7 @@
       "postalCode": "8640",
       "city": "Rapperswil",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1042,6 +1099,7 @@
       "postalCode": "8640",
       "city": "Rapperswil",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1060,6 +1118,7 @@
       "postalCode": "8630",
       "city": "Rüti ZH",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1078,6 +1137,7 @@
       "postalCode": "8603",
       "city": "Schwerzenbach",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1096,6 +1156,7 @@
       "postalCode": "8600",
       "city": "Dübendorf",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1114,6 +1175,7 @@
       "postalCode": "8580",
       "city": "Amriswil",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1132,6 +1194,7 @@
       "postalCode": "8575",
       "city": "Bürglen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1150,6 +1213,7 @@
       "postalCode": "8400",
       "city": "Winterthur",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1168,6 +1232,7 @@
       "postalCode": "8400",
       "city": "Winterthur",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1186,6 +1251,7 @@
       "postalCode": "8400",
       "city": "Winterthur",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1204,6 +1270,7 @@
       "postalCode": "8360",
       "city": "Eschlikon",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1222,6 +1289,7 @@
       "postalCode": "8332",
       "city": "Russikon",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1240,6 +1308,7 @@
       "postalCode": "8305",
       "city": "Dietlikon",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1258,6 +1327,7 @@
       "postalCode": "8302",
       "city": "Kloten",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1276,6 +1346,7 @@
       "postalCode": "8280",
       "city": "Kreuzlingen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1294,6 +1365,7 @@
       "postalCode": "8272",
       "city": "Ermatingen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1312,6 +1384,7 @@
       "postalCode": "8247",
       "city": "Flurlingen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1330,6 +1403,7 @@
       "postalCode": "8225",
       "city": "Siblingen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1348,6 +1422,7 @@
       "postalCode": "8207",
       "city": "Schaffhausen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1366,6 +1441,7 @@
       "postalCode": "8200",
       "city": "Schaffhausen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1384,6 +1460,7 @@
       "postalCode": "8200",
       "city": "Schaffhausen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1402,6 +1479,7 @@
       "postalCode": "8197",
       "city": "Rafz",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1420,6 +1498,7 @@
       "postalCode": "8165",
       "city": "Schöfflisdorf",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1438,6 +1517,7 @@
       "postalCode": "8155",
       "city": "Niederhasli",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1456,6 +1536,7 @@
       "postalCode": "8133",
       "city": "Esslingen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1474,6 +1555,7 @@
       "postalCode": "8112",
       "city": "Otelfingen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1492,6 +1574,7 @@
       "postalCode": "8108",
       "city": "Dällikon",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1510,6 +1593,7 @@
       "postalCode": "8105",
       "city": "Regensdorf",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1528,6 +1612,7 @@
       "postalCode": "8104",
       "city": "Weiningen ZH",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1546,6 +1631,7 @@
       "postalCode": "8057",
       "city": "Zürich",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1564,6 +1650,7 @@
       "postalCode": "8057",
       "city": "Zürich",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1582,6 +1669,7 @@
       "postalCode": "8050",
       "city": "Zürich",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1600,6 +1688,7 @@
       "postalCode": "8047",
       "city": "Zürich",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1618,6 +1707,7 @@
       "postalCode": "8044",
       "city": "Zürich",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1636,6 +1726,7 @@
       "postalCode": "8041",
       "city": "Zürich",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1654,6 +1745,7 @@
       "postalCode": "8032",
       "city": "Zürich",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1672,6 +1764,7 @@
       "postalCode": "8032",
       "city": "Zürich",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1690,6 +1783,7 @@
       "postalCode": "8006",
       "city": "Zürich",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1708,6 +1802,7 @@
       "postalCode": "8005",
       "city": "Zürich",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1726,6 +1821,7 @@
       "postalCode": "7460",
       "city": "Savognin",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1744,6 +1840,7 @@
       "postalCode": "7408",
       "city": "Cazis",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1762,6 +1859,7 @@
       "postalCode": "7324",
       "city": "Vilters",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1780,6 +1878,7 @@
       "postalCode": "7310",
       "city": "Bad Ragaz",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1798,6 +1897,7 @@
       "postalCode": "7304",
       "city": "Maienfeld",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1816,6 +1916,7 @@
       "postalCode": "7270",
       "city": "Davos Platz",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1834,6 +1935,7 @@
       "postalCode": "7260",
       "city": "Davos Dorf",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1852,6 +1954,7 @@
       "postalCode": "7250",
       "city": "Klosters",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1870,6 +1973,7 @@
       "postalCode": "7212",
       "city": "Seewis Dorf",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1888,6 +1992,7 @@
       "postalCode": "7180",
       "city": "Disentis/Mustér",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1906,6 +2011,7 @@
       "postalCode": "7134",
       "city": "Obersaxen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1924,6 +2030,7 @@
       "postalCode": "7130",
       "city": "Ilanz",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1942,6 +2049,7 @@
       "postalCode": "7082",
       "city": "Vaz/Lain",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1960,6 +2068,7 @@
       "postalCode": "7078",
       "city": "Lenzerheide",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1978,6 +2087,7 @@
       "postalCode": "7077",
       "city": "Valbella",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -1996,6 +2106,7 @@
       "postalCode": "6900",
       "city": "Lugano",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2014,6 +2125,7 @@
       "postalCode": "6460",
       "city": "Altdorf",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2032,6 +2144,7 @@
       "postalCode": "6436",
       "city": "Muotathal",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2050,6 +2163,7 @@
       "postalCode": "6423",
       "city": "Seewen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2068,6 +2182,7 @@
       "postalCode": "6415",
       "city": "Arth",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2086,6 +2201,7 @@
       "postalCode": "6374",
       "city": "Buochs",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2104,6 +2220,7 @@
       "postalCode": "6370",
       "city": "Stans",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2122,6 +2239,7 @@
       "postalCode": "6343",
       "city": "Rotkreuz",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2140,6 +2258,7 @@
       "postalCode": "6333",
       "city": "Hünenberg See",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2158,6 +2277,7 @@
       "postalCode": "6300",
       "city": "Zug",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2176,6 +2296,7 @@
       "postalCode": "6281",
       "city": "Hochdorf",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2194,6 +2315,7 @@
       "postalCode": "6247",
       "city": "Schötz",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2212,6 +2334,7 @@
       "postalCode": "6246",
       "city": "Altishofen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2230,6 +2353,7 @@
       "postalCode": "6208",
       "city": "Oberkirch",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2248,6 +2372,7 @@
       "postalCode": "6207",
       "city": "Nottwil",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2266,6 +2391,7 @@
       "postalCode": "6206",
       "city": "Neuenkirch",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2284,6 +2410,7 @@
       "postalCode": "6153",
       "city": "Ufhusen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2302,6 +2429,7 @@
       "postalCode": "6147",
       "city": "Altbüron",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2320,6 +2448,7 @@
       "postalCode": "6146",
       "city": "Grossdietwil",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2338,6 +2467,7 @@
       "postalCode": "6133",
       "city": "Hergiswil b.Willisau",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2356,6 +2486,7 @@
       "postalCode": "6122",
       "city": "Menznau",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2374,6 +2505,7 @@
       "postalCode": "6060",
       "city": "Sarnen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2392,6 +2524,7 @@
       "postalCode": "6032",
       "city": "Emmen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2410,6 +2543,7 @@
       "postalCode": "6018",
       "city": "Buttisholz",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2428,6 +2562,7 @@
       "postalCode": "6005",
       "city": "Luzern",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2446,6 +2581,7 @@
       "postalCode": "6003",
       "city": "Luzern",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2464,6 +2600,7 @@
       "postalCode": "5702",
       "city": "Niederlenz",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2482,6 +2619,7 @@
       "postalCode": "5603",
       "city": "Staufen-Lenzburg",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2500,6 +2638,7 @@
       "postalCode": "5430",
       "city": "Wettingen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2518,6 +2657,7 @@
       "postalCode": "5406",
       "city": "Baden",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2536,6 +2676,7 @@
       "postalCode": "5405",
       "city": "Baden",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2554,6 +2695,7 @@
       "postalCode": "5405",
       "city": "Baden",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2572,6 +2714,7 @@
       "postalCode": "5300",
       "city": "Turgi",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2590,6 +2733,7 @@
       "postalCode": "5040",
       "city": "Schöftland",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2608,6 +2752,7 @@
       "postalCode": "5036",
       "city": "Oberentfelden",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2626,6 +2771,7 @@
       "postalCode": "4900",
       "city": "Langenthal",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2644,6 +2790,7 @@
       "postalCode": "4852",
       "city": "Rothrist",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2662,6 +2809,7 @@
       "postalCode": "4802",
       "city": "Strengelbach",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2680,6 +2828,7 @@
       "postalCode": "4703",
       "city": "Kestenholz",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2698,6 +2847,7 @@
       "postalCode": "4563",
       "city": "Gerlafingen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2716,6 +2866,7 @@
       "postalCode": "4562",
       "city": "Biberist",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2734,6 +2885,7 @@
       "postalCode": "4466",
       "city": "Ormalingen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2752,6 +2904,7 @@
       "postalCode": "4434",
       "city": "Hölstein",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2770,6 +2923,7 @@
       "postalCode": "4133",
       "city": "Pratteln",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2788,6 +2942,7 @@
       "postalCode": "4104",
       "city": "Oberwil",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2806,6 +2961,7 @@
       "postalCode": "4055",
       "city": "Basel",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2824,6 +2980,7 @@
       "postalCode": "4052",
       "city": "Basel",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2842,6 +2999,7 @@
       "postalCode": "3807",
       "city": "Iseltwald",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2860,6 +3018,7 @@
       "postalCode": "3634",
       "city": "Thierachern",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2878,6 +3037,7 @@
       "postalCode": "3627",
       "city": "Heimberg",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2896,6 +3056,7 @@
       "postalCode": "3600",
       "city": "Thun",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2914,6 +3075,7 @@
       "postalCode": "3294",
       "city": "Büren a. A.",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2932,6 +3094,7 @@
       "postalCode": "3257",
       "city": "Grossaffoltern",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2950,6 +3113,7 @@
       "postalCode": "3212",
       "city": "Gurmels",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2968,6 +3132,7 @@
       "postalCode": "3210",
       "city": "Kerzers",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -2986,6 +3151,7 @@
       "postalCode": "3097",
       "city": "Liebefeld",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -3004,6 +3170,7 @@
       "postalCode": "3054",
       "city": "Schüpfen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -3022,6 +3189,7 @@
       "postalCode": "3035",
       "city": "Frieswil",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -3040,6 +3208,7 @@
       "postalCode": "2540",
       "city": "Grenchen",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     },
     {
@@ -3058,6 +3227,7 @@
       "postalCode": "1713",
       "city": "St. Antoni",
       "country": "CH",
+      "supports": [],
       "activity": "none"
     }
   ]
