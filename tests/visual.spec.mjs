@@ -5,6 +5,10 @@ import { VIEWS, projectsForView } from './pages.mjs';
 import { installVisualDeterminism, settle } from './helpers.mjs';
 
 test.describe('visual regression', () => {
+  // Every view launches its own browser and shares nothing, so the views of one
+  // project may run in several workers instead of one after another in one.
+  test.describe.configure({ mode: 'parallel' });
+
   for (const view of VIEWS) {
     // Do not request the `page` fixture up front: Playwright launches the
     // project browser before `test.skip()` runs, so a view that does not
