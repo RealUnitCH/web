@@ -165,8 +165,10 @@ the pull request head does not count.
 The newest well-formed second review comment
 that covers the current head returns a Ready pull request to draft when its
 `blocks_merge` is true and it counts at least one defect; a newer well-formed
-second review with `blocks_merge` false clears that. The merger does not click
-Approve and run workflows. Do not ask a maintainer to approve workflow runs.
+second review with `blocks_merge` false clears that. Whether a review stays
+valid at a new head is decided only by
+[the central rule of DFXswiss/agent](https://github.com/DFXswiss/agent/blob/develop/docs/a38.md#review-records).
+The merger does not click Approve and run workflows. Do not ask a maintainer to approve workflow runs.
 Post the Quality report on the current head. Every new head needs a new report. Authors with
 write access to `RealUnitCH/web` do not need a report.
 
