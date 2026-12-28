@@ -174,11 +174,11 @@ describe('keepPlace', () => {
     expect(keepPlace(place({ lat: 47.37, lon: undefined }))).toBeNull();
   });
 
-  test('keeps a place that omits supports or has an empty list and drops a non-array', () => {
+  test('keeps a place that omits supports and drops an empty or non-array list', () => {
     expect(keepPlace(place({ supports: undefined }))?.name).toBe('Zürich');
     expect(keepPlace(place({ supports: null }))?.name).toBe('Zürich');
-    expect(keepPlace(place({ supports: [] }))?.name).toBe('Zürich');
     expect(keepPlace(place({ supports: {} }))).toBeNull();
+    expect(keepPlace(place({ supports: [] }))).toBeNull();
   });
 
   test('drops the wrong chain, the wrong asset, and the wrong case', () => {
@@ -241,11 +241,7 @@ describe('keepPlaces', () => {
     expect(keepPlaces({ places: [] })).toEqual([]);
     expect(
       keepPlaces({
-        places: [
-          null,
-          place({ name: 'Bern' }),
-          place({ supports: [{ blockchain: 'Lightning', asset: 'BTC' }] }),
-        ],
+        places: [null, place({ name: 'Bern' }), place({ supports: [] })],
       }),
     ).toEqual([{ name: 'Bern', category: 'Lebensmittel', address: '', lat: 47.37, lon: 8.54 }]);
   });

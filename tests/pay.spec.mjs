@@ -193,7 +193,6 @@ test.describe('pay locations', () => {
       city: 'Bern',
       lat: 46.95,
       lon: 7.45,
-      supports: [],
     };
     await page.route(PLACES_ROUTE, (route) =>
       route.fulfill({
