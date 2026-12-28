@@ -10,7 +10,6 @@ const {
   SUPPORTED_LANGS,
   I18N,
   resolveLang,
-  isRealUnitHost,
   apiBase,
   hasRequiredParams,
   buildConfirmUrl,
@@ -57,16 +56,10 @@ describe('resolveLang', () => {
   });
 });
 
-describe('isRealUnitHost', () => {
-  test('true for the production and dev hosts', () => {
-    expect(isRealUnitHost('realunit.app')).toBe(true);
-    expect(isRealUnitHost('www.realunit.app')).toBe(true);
-    expect(isRealUnitHost('dev.realunit.app')).toBe(true);
-  });
-
-  test('false for any other host', () => {
-    expect(isRealUnitHost('localhost')).toBe(false);
-    expect(isRealUnitHost('127.0.0.1')).toBe(false);
+describe('host checks', () => {
+  test('only the local preview check is exposed; production names are fixed in apiBase', () => {
+    expect(core.isRealUnitHost).toBeUndefined();
+    expect(typeof core.isLocalPreviewHost).toBe('function');
   });
 });
 
@@ -88,6 +81,40 @@ describe('apiBase', () => {
 
   test('an unknown host without an override falls back to the dev API', () => {
     expect(apiBase({ host: 'localhost', paramApi: null })).toBe('https://dev.api.dfx.swiss');
+  });
+});
+
+describe('preview switches only on a local host', () => {
+  const OVERRIDE = 'https://api.example.test';
+
+  test('a Pages alias, a preview alias and a trailing-dot host take no ?api= and no ?mock=', () => {
+    expect(apiBase({ host: 'realunit-web.pages.dev', paramApi: OVERRIDE })).toBe(
+      'https://dev.api.dfx.swiss',
+    );
+    expect(apiBase({ host: 'abc123.realunit-web.pages.dev', paramApi: OVERRIDE })).toBe(
+      'https://dev.api.dfx.swiss',
+    );
+    expect(apiBase({ host: 'realunit.app.', paramApi: OVERRIDE })).toBe('https://api.dfx.swiss');
+    expect(apiBase({ host: 'www.realunit.app.' })).toBe('https://api.dfx.swiss');
+    expect(apiBase({ host: 'dev.realunit.app.', paramApi: OVERRIDE })).toBe(
+      'https://dev.api.dfx.swiss',
+    );
+    for (const host of [
+      'realunit-web.pages.dev',
+      'abc123.realunit-web.pages.dev',
+      'realunit.app.',
+      'localhost.example',
+      undefined,
+    ]) {
+      expect([host, core.isLocalPreviewHost(host)]).toEqual([host, false]);
+    }
+  });
+
+  test('the local dev hosts keep both switches', () => {
+    for (const host of ['localhost', '127.0.0.1', '[::1]']) {
+      expect([host, core.isLocalPreviewHost(host)]).toEqual([host, true]);
+      expect(apiBase({ host, paramApi: OVERRIDE })).toBe(OVERRIDE);
+    }
   });
 });
 

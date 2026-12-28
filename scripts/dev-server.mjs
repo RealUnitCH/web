@@ -4,6 +4,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   injectLandingFromRequestUrl,
+  servedLandingKind,
   shouldRewriteItunesBanner,
 } from '../functions/lib/itunes-banner.js';
 import { PORT } from '../tests/pages.mjs';
@@ -68,8 +69,20 @@ function sendNotFound(response) {
   send(response, 404, 'Not Found');
 }
 
+// The request path as a file name. A path that does not percent-decode names
+// no file; it is left as it came, so a landing link the referral rule rejects
+// (say /invite/AB%2) still reaches the landing instead of crashing the server.
+function requestPathname(url) {
+  const pathname = new URL(url, `http://127.0.0.1:${port}`).pathname;
+  try {
+    return decodeURIComponent(pathname);
+  } catch {
+    return pathname;
+  }
+}
+
 function resolveRequestPath(url) {
-  const pathname = decodeURIComponent(new URL(url, `http://127.0.0.1:${port}`).pathname);
+  const pathname = requestPathname(url);
   const cleanPath = normalize(pathname).replace(/^(\.\.[/\\])+/, '');
   const filePath = join(root, cleanPath === '/' ? 'index.html' : cleanPath);
   const resolved = resolve(filePath);
@@ -92,14 +105,21 @@ createServer((request, response) => {
   }
 
   const originalUrl = request.url || '/';
+  const pathname = new URL(originalUrl, `http://127.0.0.1:${port}`).pathname;
+  // The website serves a landing only for the literal paths
+  // (docs/referral-link-rule.md, R2). The file lookup below decodes the path,
+  // so an escaped kind such as /%70romo/ would find the shell: answer it with
+  // the 404 page instead, as the edge does.
+  if (!servedLandingKind(pathname) && servedLandingKind(requestPathname(originalUrl))) {
+    sendNotFound(response);
+    return;
+  }
   const filePath = resolveRequestPath(originalUrl);
 
   if (!filePath || !existsSync(filePath) || !statSync(filePath).isFile()) {
-    const pathname = decodeURIComponent(new URL(originalUrl, `http://127.0.0.1:${port}`).pathname);
-    if (pathname === '/invite' || pathname.startsWith('/invite/')) {
-      request.url = '/invite/index.html';
-    } else if (pathname === '/promo' || pathname.startsWith('/promo/')) {
-      request.url = '/promo/index.html';
+    const kind = servedLandingKind(pathname);
+    if (kind) {
+      request.url = `/${kind}/index.html`;
     }
     if (request.url === '/invite/index.html' || request.url === '/promo/index.html') {
       const rewritten = resolveRequestPath(request.url);

@@ -73,6 +73,20 @@
     .only-mobile { display: none; }
     html[data-platform] .only-mobile { display: block; }
     html[data-platform] .only-desktop { display: none; }
+    /* Preview: the masked addresses and the two actions. */
+    .addresses { list-style: none; margin: 0 0 18px; padding: 0; }
+    .addresses li {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.95rem; color: var(--ink); background: var(--bg);
+      border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin: 0 0 8px;
+      overflow-wrap: anywhere;
+    }
+    .note { font-size: 0.9rem; }
+    .actions { display: grid; gap: 10px; }
+    .btn--secondary { background: #fff; color: var(--ink); border: 1px solid #cbd5e1; }
+    .btn:disabled { opacity: 0.55; cursor: default; }
+    .btn:disabled:active { transform: none; }
+    .alert { color: var(--red); font-size: 0.95rem; margin: 0 0 16px; }
     [hidden] { display: none !important; }
   </style>
 </head>
@@ -82,11 +96,26 @@
 
     <!-- live region: only the changing state is announced, main stays a landmark -->
     <div class="live" role="status" aria-live="polite">
-      <!-- loading -->
+      <!-- loading: the read-only preview is being fetched -->
       <div id="state-loading">
         <div class="icon icon--wait"><div class="spinner"></div></div>
-        <h1 data-i18n="loading.title">Adresse wird hinzugefügt…</h1>
-        <p data-i18n="loading.body">Einen Moment, wir fügen die Wallet-Adresse Ihrem Konto hinzu.</p>
+        <h1 data-i18n="loading.title">Anfrage wird geladen…</h1>
+        <p data-i18n="loading.body">Einen Moment, wir laden die Anfrage.</p>
+      </div>
+
+      <!-- preview: the open request, explained before anything changes. The
+           intro, address list and reason are filled in by merge.js as text. -->
+      <div id="state-preview" hidden>
+        <h1 data-i18n="preview.title">Adresse hinzufügen?</h1>
+        <p id="preview-intro"></p>
+        <ul id="preview-addresses" class="addresses"></ul>
+        <p id="preview-outro">Danach gehören die Adresse und das Konto zu einem gemeinsamen Konto. Wenn Sie diese Anfrage nicht kennen, lehnen Sie sie ab.</p>
+        <p id="preview-reason" class="note" hidden></p>
+        <p id="preview-error" class="alert" role="alert" hidden></p>
+        <div class="actions">
+          <button id="add" type="button" class="btn" data-i18n="preview.add">Adresse hinzufügen</button>
+          <button id="reject" type="button" class="btn btn--secondary" data-i18n="preview.reject">Adresse ablehnen</button>
+        </div>
       </div>
 
       <!-- confirmed -->
@@ -101,52 +130,90 @@
         <p class="only-desktop" data-i18n="confirmed.desktop">Die Wallet-Adresse ist Ihrem Konto hinzugefügt. Kehren Sie auf Ihrem Smartphone zur RealUnit-App zurück.</p>
         <!-- Phone: prominent hand-off back to the app via the fixed custom URL
              scheme the app registers. realunit.app claims no Universal/App Link, so
-             this page always loads and confirms first; the button then re-opens the
-             app. -->
+             this page always loads first; the button then re-opens the app. -->
         <p class="only-mobile" data-i18n="confirmed.mobile">Die Wallet-Adresse ist Ihrem Konto hinzugefügt.</p>
         <div class="only-mobile">
           <a class="btn" href="realunit-wallet://open" data-i18n="confirmed.cta">Zurück zur App</a>
         </div>
       </div>
 
-      <!-- already-completed: merge was already done (HTTP 409); same hand-off
+      <!-- already-completed: the request was already merged; same hand-off
            pattern as confirmed. -->
       <div id="state-already-completed" hidden>
         <div class="icon icon--ok">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
         </div>
-        <h1 data-i18n="already-completed.title">Adresse bereits hinzugefügt</h1>
-        <p class="only-desktop" data-i18n="already-completed.desktop">Diese Wallet-Adresse ist bereits auf Ihrem Konto. Kehren Sie auf Ihrem Smartphone zur RealUnit-App zurück.</p>
-        <p class="only-mobile" data-i18n="already-completed.mobile">Diese Wallet-Adresse ist bereits auf Ihrem Konto.</p>
+        <h1 data-i18n="already-completed.title">Anfrage bereits bestätigt</h1>
+        <p class="only-desktop" data-i18n="already-completed.desktop">Diese Anfrage ist bereits bestätigt, die Konten sind zusammengeführt. Kehren Sie auf Ihrem Smartphone zur RealUnit-App zurück.</p>
+        <p class="only-mobile" data-i18n="already-completed.mobile">Diese Anfrage ist bereits bestätigt, die Konten sind zusammengeführt.</p>
         <div class="only-mobile">
           <a class="btn" href="realunit-wallet://open" data-i18n="already-completed.cta">Zurück zur App</a>
         </div>
       </div>
 
-      <!-- invalid -->
+      <!-- rejected: rejected now or earlier; nothing was merged -->
+      <div id="state-rejected" hidden>
+        <div class="icon icon--ok">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </div>
+        <h1 data-i18n="rejected.title">Anfrage abgelehnt</h1>
+        <p data-i18n="rejected.body">Die Anfrage ist abgelehnt. Es wurde nichts zusammengeführt, und Ihr Konto bleibt unverändert.</p>
+      </div>
+
+      <!-- used: a click found the request already confirmed or rejected (HTTP 409) -->
+      <div id="state-used" hidden>
+        <div class="icon icon--wait">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
+        </div>
+        <h1 data-i18n="used.title">Anfrage bereits bearbeitet</h1>
+        <p data-i18n="used.body">Diese Anfrage wurde bereits bestätigt oder abgelehnt. Den aktuellen Stand sehen Sie in der App.</p>
+      </div>
+
+      <!-- expired -->
+      <div id="state-expired" hidden>
+        <div class="icon icon--warn">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </div>
+        <h1 data-i18n="expired.title">Link abgelaufen</h1>
+        <p data-i18n="expired.body">Dieser Link ist abgelaufen. Es wurde nichts zusammengeführt. Bitte fordern Sie in der App eine neue Bestätigung an.</p>
+      </div>
+
+      <!-- changed: the accounts changed since the request; it has to be requested again -->
+      <div id="state-changed" hidden>
+        <div class="icon icon--warn">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
+        </div>
+        <h1 data-i18n="changed.title">Anfrage nicht mehr gültig</h1>
+        <p data-i18n="changed.body">Die Konten haben sich seit der Anfrage geändert. Es wurde nichts zusammengeführt. Bitte fordern Sie in der App eine neue Bestätigung an.</p>
+      </div>
+
+      <!-- invalid: no code in the link, or an unknown code (HTTP 404) -->
       <div id="state-invalid" hidden>
         <div class="icon icon--warn">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
         </div>
-        <h1 data-i18n="invalid.title">Link ungültig oder abgelaufen</h1>
-        <p data-i18n="invalid.body">Dieser Link ist ungültig oder bereits abgelaufen. Bitte fordern Sie in der App eine neue Bestätigung an.</p>
+        <h1 data-i18n="invalid.title">Link ungültig</h1>
+        <p data-i18n="invalid.body">Dieser Link ist ungültig. Bitte fordern Sie in der App eine neue Bestätigung an.</p>
       </div>
 
-      <!-- unavailable -->
+      <!-- unavailable: the preview could not be loaded; retry loads it again -->
       <div id="state-unavailable" hidden>
         <div class="icon icon--wait">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><path d="M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg>
         </div>
         <h1 data-i18n="unavailable.title">Dienst vorübergehend nicht erreichbar</h1>
-        <p data-i18n="unavailable.body">Wir konnten die Adresse gerade nicht hinzufügen. Bitte versuchen Sie es in ein paar Minuten erneut.</p>
+        <p data-i18n="unavailable.body">Wir konnten die Anfrage gerade nicht laden. Bitte versuchen Sie es in ein paar Minuten erneut.</p>
         <button id="retry" type="button" class="btn" data-i18n="unavailable.cta">Erneut versuchen</button>
       </div>
     </div>
   </main>
 
   <!-- merge-core.js (pure logic + i18n copy) loads first; merge.js is the DOM
-       and network glue. Both deferred so they run in order after parsing. -->
-  <script src="/js/lib/merge-core.js" defer></script>
-  <script src="/account-merge/merge.js" defer></script>
+       and network glue. Both deferred so they run in order after parsing.
+       /js/* is browser-cached for hours (see _headers), so both URLs carry a
+       version: this page always gets a glue and a core of the same release.
+       Raise ?v= on both whenever the glue starts to need a new core function. -->
+  <script src="/js/lib/merge-core.js?v=2" defer></script>
+  <script src="/account-merge/merge.js?v=2" defer></script>
 </body>
 </html>

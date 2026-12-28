@@ -64,6 +64,9 @@
     .btn:hover { opacity: 0.92; }
     .btn:active { transform: scale(0.99); }
     .btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+    .subject { margin: 0 0 22px; padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 12px; background: var(--bg); }
+    .subject dt { font-size: 0.875rem; color: var(--muted); margin: 0 0 4px; }
+    .subject dd { margin: 0; font-size: 1rem; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
     /* Context-sensitive confirmed copy. platform.js sets html[data-platform] to
        "ios"|"android" for phones before first paint; desktop/unknown get no
        attribute. On a phone the return-to-app button is shown (the app-link host
@@ -81,6 +84,22 @@
 
     <!-- live region: only the changing state is announced, main stays a landmark -->
     <div class="live" role="status" aria-live="polite">
+      <!-- ready: what the link will confirm. Nothing is sent before the button
+           is clicked, so a mail scanner or link preview that opens the page
+           confirms nothing. -->
+      <div id="state-ready" hidden>
+        <div class="icon icon--wait">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+        </div>
+        <h1 data-i18n="ready.title">Wallet-Adresse bestätigen</h1>
+        <p data-i18n="ready.body">Mit einem Klick bestätigen Sie Ihre RealUnit-Wallet-Adresse für diese E-Mail-Adresse.</p>
+        <dl class="subject">
+          <dt data-i18n="ready.email">E-Mail-Adresse</dt>
+          <dd id="ready-email" translate="no"></dd>
+        </dl>
+        <button id="confirm" type="button" class="btn" data-i18n="ready.cta">Jetzt bestätigen</button>
+      </div>
+
       <!-- loading -->
       <div id="state-loading">
         <div class="icon icon--wait"><div class="spinner"></div></div>
@@ -100,8 +119,8 @@
         <p class="only-desktop" data-i18n="confirmed.desktop">Ihre RealUnit-Wallet-Adresse ist bestätigt. Kehren Sie auf Ihrem Smartphone zur RealUnit-App zurück.</p>
         <!-- Phone: prominent hand-off back to the app via the fixed custom URL
              scheme the app registers. realunit.app claims no Universal/App Link, so
-             this page always loads and confirms first; the button then re-opens the
-             app. -->
+             this page always loads, and the visitor confirms on it first; the
+             button then re-opens the app. -->
         <p class="only-mobile" data-i18n="confirmed.mobile">Ihre RealUnit-Wallet-Adresse ist bestätigt.</p>
         <div class="only-mobile">
           <a class="btn" href="realunit-wallet://open" data-i18n="confirmed.cta">Zurück zur App</a>

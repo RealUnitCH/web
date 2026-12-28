@@ -35,8 +35,11 @@ export const PROJECTS = ['desktop-chromium', 'tablet-chromium', 'mobile-safari']
 //   platform — optional forced platform ('ios' | 'android'); applied via a UA
 //              override before the page scripts run, so platform.js sets
 //              html[data-platform] deterministically regardless of the device
-//   waitFor  — optional state to wait for before the shot. Confirm and merge use
-//              'confirmed' | 'already-completed' | 'invalid' | 'no-registration' |
+//   waitFor  — optional state to wait for before the shot. Confirm uses
+//              'ready' | 'confirmed' | 'invalid' | 'no-registration' |
+//              'unavailable'; merge
+//              uses 'preview' | 'confirmed' | 'already-completed' |
+//              'rejected' | 'used' | 'expired' | 'changed' | 'invalid' |
 //              'unavailable'. Pay locations use 'places' | 'empty' | 'error'.
 //              The ?mock hook renders it before the shot.
 //   noJs     — optional; render this view with scripting disabled. The landings
@@ -60,6 +63,20 @@ export const VIEWS = [
   // Confirm-page language is pinned explicitly per view: the page's default
   // follows navigator.language (Playwright's default locale is en-US), so the DE
   // and EN views set ?lang= to snapshot each language deterministically.
+  // Confirm — a valid link before the click: what it confirms and the button.
+  // No ?mock: the page sends nothing until the button is clicked.
+  {
+    slug: 'confirm-ready',
+    path: '/confirm-aktionariat/?email=anna.muster%40example.com&code=C&user=U&lang=de',
+    waitFor: 'ready',
+    projects: ['desktop-chromium', 'tablet-chromium', 'mobile-safari'],
+  },
+  {
+    slug: 'confirm-ready-en',
+    path: '/confirm-aktionariat/?email=anna.muster%40example.com&code=C&user=U&lang=en',
+    waitFor: 'ready',
+    projects: ['desktop-chromium'],
+  },
   // Confirm — confirmed state, German, desktop copy ("return on your phone").
   {
     slug: 'confirm-confirmed',
@@ -123,6 +140,72 @@ export const VIEWS = [
     projects: ['desktop-chromium'],
   },
 
+  // Account-merge — the open request with its two buttons (the ?mock hook fills
+  // it with a masked sample address and mail).
+  {
+    slug: 'merge-preview',
+    path: '/account-merge/?mock=preview&lang=de',
+    waitFor: 'preview',
+    projects: ['desktop-chromium', 'tablet-chromium', 'mobile-safari'],
+  },
+  {
+    slug: 'merge-preview-en',
+    path: '/account-merge/?mock=preview&lang=en',
+    waitFor: 'preview',
+    projects: ['desktop-chromium'],
+  },
+  // Account-merge — request rejected, nothing merged.
+  {
+    slug: 'merge-rejected',
+    path: '/account-merge/?mock=rejected&lang=de',
+    waitFor: 'rejected',
+    projects: ['desktop-chromium', 'mobile-safari'],
+  },
+  {
+    slug: 'merge-rejected-en',
+    path: '/account-merge/?mock=rejected&lang=en',
+    waitFor: 'rejected',
+    projects: ['desktop-chromium'],
+  },
+  // Account-merge — a click found the request already handled (HTTP 409).
+  {
+    slug: 'merge-used',
+    path: '/account-merge/?mock=used&lang=de',
+    waitFor: 'used',
+    projects: ['desktop-chromium'],
+  },
+  {
+    slug: 'merge-used-en',
+    path: '/account-merge/?mock=used&lang=en',
+    waitFor: 'used',
+    projects: ['desktop-chromium'],
+  },
+  // Account-merge — expired link.
+  {
+    slug: 'merge-expired',
+    path: '/account-merge/?mock=expired&lang=de',
+    waitFor: 'expired',
+    projects: ['desktop-chromium', 'mobile-safari'],
+  },
+  {
+    slug: 'merge-expired-en',
+    path: '/account-merge/?mock=expired&lang=en',
+    waitFor: 'expired',
+    projects: ['desktop-chromium'],
+  },
+  // Account-merge — the accounts changed since the request.
+  {
+    slug: 'merge-changed',
+    path: '/account-merge/?mock=changed&lang=de',
+    waitFor: 'changed',
+    projects: ['desktop-chromium'],
+  },
+  {
+    slug: 'merge-changed-en',
+    path: '/account-merge/?mock=changed&lang=en',
+    waitFor: 'changed',
+    projects: ['desktop-chromium'],
+  },
   // Account-merge — confirmed state, German, desktop copy ("return on your phone").
   {
     slug: 'merge-confirmed',
@@ -145,7 +228,7 @@ export const VIEWS = [
     waitFor: 'confirmed',
     projects: ['desktop-chromium'],
   },
-  // Account-merge — already-completed state (HTTP 409 / already merged).
+  // Account-merge — already-completed state (the request was already merged).
   {
     slug: 'merge-already-completed',
     path: '/account-merge/?mock=already-completed&lang=de',
@@ -158,7 +241,7 @@ export const VIEWS = [
     waitFor: 'already-completed',
     projects: ['desktop-chromium'],
   },
-  // Account-merge — invalid state (bad/expired link).
+  // Account-merge — invalid state (no code or an unknown code).
   {
     slug: 'merge-invalid',
     path: '/account-merge/?mock=invalid&lang=de',

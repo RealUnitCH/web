@@ -10,13 +10,15 @@
   });
   // The HTML shell fixes the layout: /promo carries the three-step promo
   // page in the formal «Sie» form, so its copy is chosen by path.
-  var pathIsPromo = /^\/+promo(\/|$)/i.test(window.location.pathname);
+  // The literal path, the same test the edge and the dev server make.
+  var pathIsPromo =
+    window.RealUnitReferralLink.servedLandingKind(window.location.pathname) === 'promo';
   var copy = core.landingCopy(lang, pathIsPromo ? 'promo' : 'invite');
-  var parsed = core.parseCodeFromLocation(
-    window.location.pathname,
-    window.location.search,
-    window.location.hash,
-  );
+  // Path and query only (docs/referral-link-rule.md). A link that carries no
+  // code and a link the rule rejects both end in the invalid state below,
+  // without a lookup.
+  var link = core.parseCodeFromLocation(window.location.pathname, window.location.search);
+  var parsed = link.status === 'code' ? link : null;
 
   function setText(id, text) {
     var el = document.getElementById(id);
@@ -694,10 +696,10 @@
   }
 
   // Local preview only (?mock=1|invalid|spent|unavailable|loading|fallback).
-  // Never honored on realunit.app / dev.realunit.app, so a shared prod link
-  // cannot spoof state.
+  // Honoured on the local dev hosts alone, never on a production name, a Pages
+  // alias or a preview deploy, so a shared link cannot spoof state.
   var mock = params.get('mock');
-  if (mock && !core.isRealUnitHost(window.location.hostname)) {
+  if (mock && core.isLocalPreviewHost(window.location.hostname)) {
     if (mock === 'invalid') {
       render({ state: 'invalid' });
     } else if (mock === 'spent') {
