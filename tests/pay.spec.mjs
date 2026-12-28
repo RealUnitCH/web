@@ -71,6 +71,7 @@ test.describe('pay locations', () => {
     await page.goto('/pay/?mock=place');
     await expect(page.locator('#pay-popup-name')).toHaveText('Zürich');
     await expect(page.locator('#pay-popup-category')).toHaveText('Lebensmittel');
+    await expect(page.locator('#pay-popup-address')).toBeHidden();
     await expect(page.locator('#pay-map')).not.toContainText('Zürich');
     await page.locator('#pay-popup-close').click();
     await expect(page.locator('#pay-popup')).toBeHidden();
@@ -104,21 +105,29 @@ test.describe('pay locations', () => {
     });
     // The same shops the app baseline lists, present here as pins rather than a list.
     await expect(
-      page.locator('#pay-map .pay-pin[aria-label="SPAR Auwiesenstrasse 24, 9030 Abtwil"]'),
+      page.locator('#pay-map .pay-pin[aria-label="SPAR Abtwil, Auwiesenstrasse 24, 9030 Abtwil"]'),
     ).toHaveCount(1);
     await expect(
-      page.locator('#pay-map .pay-pin[aria-label="SPAR Schmiedgasse 10, 6460 Altdorf"]'),
+      page.locator('#pay-map .pay-pin[aria-label="SPAR Altdorf, Schmiedgasse 10, 6460 Altdorf"]'),
     ).toHaveCount(1);
+    const labels = await page
+      .locator('#pay-map .pay-pin')
+      .evaluateAll((pins) => pins.map((pin) => pin.getAttribute('aria-label')));
+    expect(new Set(labels).size).toBe(labels.length);
     for (const town of ['Zürich', 'Bern', 'Lugano']) {
       await expect(page.locator(`#pay-map .pay-pin[aria-label="${town}"]`)).toHaveCount(0);
     }
     // Neighbouring shops share a point. A coordinate click lands on whichever
     // pin was painted last, so activate this shop on the element itself.
     await page
-      .locator(`#pay-map .pay-pin[aria-label=${JSON.stringify(shop.name)}]`)
+      .locator('#pay-map .pay-pin')
+      .nth(0)
       .evaluate((el) => el.click());
     await expect(page.locator('#pay-popup-name')).toHaveText(shop.name);
     await expect(page.locator('#pay-popup-category')).toHaveText(shop.category);
+    await expect(page.locator('#pay-popup-address')).toHaveText(
+      `${shop.street} ${shop.houseNumber}, ${shop.postalCode} ${shop.city}`,
+    );
     await expect(page.locator('#pay-map')).not.toContainText(shop.name);
   });
 
@@ -172,6 +181,37 @@ test.describe('pay locations', () => {
     await page.locator('#pay-map .pay-pin').click();
     await expect(page.locator('#pay-popup-name')).toHaveText('Bern');
     await expect(page.locator('#pay-popup-category')).toHaveText('Café');
+  });
+
+  test('switching to a pin without an address clears the address line', async ({ page }) => {
+    const addressed = {
+      ...MATCH,
+      name: 'SPAR Bern',
+      street: 'Marktgasse',
+      houseNumber: '1',
+      postalCode: '3011',
+      city: 'Bern',
+      lat: 46.95,
+      lon: 7.45,
+      supports: [],
+    };
+    await page.route(PLACES_ROUTE, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: body([addressed, MATCH]),
+      }),
+    );
+    await page.goto('/pay/');
+    const pins = page.locator('#pay-map .pay-pin');
+    await expect(pins).toHaveCount(2, { timeout: 20_000 });
+    const address = page.locator('#pay-popup-address');
+    await pins.nth(0).evaluate((el) => el.click());
+    await expect(address).toHaveText('Marktgasse 1, 3011 Bern');
+    await pins.nth(1).evaluate((el) => el.click());
+    await expect(page.locator('#pay-popup-name')).toHaveText('Bern');
+    await expect(address).toBeHidden();
+    await expect(address).toHaveText('');
   });
 
   test('a readable list with nothing to keep is the empty state', async ({ page }) => {
