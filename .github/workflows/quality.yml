@@ -1,3 +1,7 @@
+# Checks of every pull request and of every push to develop/main.
+# Runs on GitHub-hosted runners only. Pull requests from forks get no secret: no job here reads one, and the
+# token is read-only. Keep every run under ten minutes; make a slow job faster instead of raising timeout-minutes.
+
 name: Quality
 
 on:
@@ -8,14 +12,26 @@ on:
   push:
     branches: [develop, main]
 
+permissions:
+  contents: read
+
+# A new commit of a pull request cancels the older run; every push has a group of its own.
+concurrency:
+  group: quality-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   quality:
     name: Quality
     runs-on: ubuntu-latest
+    # Runs took at most 30 s. With the guard run its completion starts (2), the chain ends by minute 5.
+    timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: npm

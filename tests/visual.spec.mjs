@@ -5,6 +5,10 @@ import { VIEWS, projectsForView } from './pages.mjs';
 import { installVisualDeterminism, settle } from './helpers.mjs';
 
 test.describe('visual regression', () => {
+  // Every view launches its own browser and shares nothing, so the views of one
+  // project may run in several workers instead of one after another in one.
+  test.describe.configure({ mode: 'parallel' });
+
   for (const view of VIEWS) {
     // Do not request the `page` fixture up front: Playwright launches the
     // project browser before `test.skip()` runs, so a view that does not
@@ -57,12 +61,14 @@ test.describe('visual regression', () => {
         }
         if (view.openFirstPin) {
           const shop = JSON.parse(fixtureBody.toString()).places[0];
+          const address = `${shop.street} ${shop.houseNumber}, ${shop.postalCode} ${shop.city}`;
           // Neighbouring shops share a point. A coordinate click lands on
           // whichever pin was painted last, so activate this shop on the element.
           await page
-            .locator(`#pay-map .pay-pin[aria-label=${JSON.stringify(shop.name)}]`)
+            .locator(`#pay-map .pay-pin[aria-label=${JSON.stringify(`${shop.name}, ${address}`)}]`)
             .evaluate((el) => el.click());
           await expect(page.locator('#pay-popup-name')).toHaveText(shop.name);
+          await expect(page.locator('#pay-popup-address')).toHaveText(address);
         }
 
         const screenshot = { fullPage: true };
