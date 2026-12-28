@@ -62,10 +62,11 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund || npm ci --no-audit --no-fund
 
-      # The runner has 4 vCPUs; Playwright's default would use only half of them as workers. A broken change
-      # stops after 10 failed tests, so a failing run (each failed screenshot waits out the expect timeout) ends
-      # well within the limit instead of timing out. The step limit of 5 minutes leaves room for the setup and the
-      # report upload inside the job limit; a step cut by it fails, so the upload below still runs.
+      # One worker per vCPU of the runner (4). Playwright gives a whole file to one worker, so this helps only
+      # because tests/visual.spec.mjs runs its views in parallel mode. A broken change stops after 10 failed
+      # tests, because every failed screenshot waits out the expect timeout. The step limit of 5 minutes leaves
+      # room for the setup and the report upload inside the job limit; a step cut by it fails, so the upload
+      # below still runs.
       - name: Playwright tests + screenshot baseline comparison
         timeout-minutes: 5
         run: npx playwright test --workers=4 --max-failures=10

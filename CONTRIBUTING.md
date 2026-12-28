@@ -119,18 +119,19 @@ runs of one commit have separate guard groups) end by minute 9. Inside the Scree
 step has a limit of 5 minutes and the report upload, which runs only after a
 failed step, one of 1 minute. Make a slow job faster instead of raising a
 limit. The deploys (5 minutes), the release pull request (4 minutes, it may
-wait behind its own previous run) and the guard for a pull request event or a
-comment (2 minutes, it may wait behind one guard run of the same event type
-and head, or of the same pull request for a comment) stay under ten minutes as
-well; only the scheduled guard sweep of all open pull requests may take up to
-45 minutes.
+wait behind its own previous run) and the guard for a comment (2 minutes, it
+may wait behind one guard run for a comment on the same pull request) stay
+under ten minutes as well; only the scheduled guard sweep of all open pull
+requests may take up to 45 minutes.
 
-`dfx pr guard` is the one deliberate exception to "no write token in pull
-request runs": it runs on `pull_request_target` and `issue_comment`, that is
-with the workflow of the base branch, and with the write scopes its guide
-requires, but it only runs the trusted guard action
-pinned to a reviewed commit of `DFXswiss/agent` and never checks out or runs
-pull request code.
+`dfx pr guard` is the one deliberate exception to "no write token in runs a
+pull request starts": it has the write scopes its guide requires, but those
+runs use the workflow of the default branch, only run the trusted guard action
+pinned to a reviewed commit of `DFXswiss/agent`, and never check out or run
+pull request code. It runs after Quality and Screenshots, on comments, on
+schedule and by hand. It does not use `pull_request_target`, which GitHub
+blocks by default in public repositories: after an edit of a pull request, or
+when a person marks it Ready, the guard acts at its next run.
 
 ## A38
 
